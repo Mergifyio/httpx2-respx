@@ -1,6 +1,5 @@
-site_name: RESPX
-site_description: A utility for mocking out the Python HTTPX library.
-site_url: https://lundberg.github.io/respx/
+site_name: httpx2-respx
+site_description: A fork of RESPX that mocks the Python httpx2 library.
 
 theme:
   name: "material"
@@ -25,8 +24,8 @@ theme:
 extra_css:
   - stylesheets/slate.css
 
-repo_name: lundberg/respx
-repo_url: https://github.com/lundberg/respx
+repo_name: Mergifyio/httpx2-respx
+repo_url: https://github.com/Mergifyio/httpx2-respx
 edit_uri: ""
 
 nav:
