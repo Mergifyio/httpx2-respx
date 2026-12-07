@@ -1,0 +1,6 @@
+Revision history for #14:
+
+rev 2 (content) 2026-12-07 16:25 UTC
+rev 1 (initial) 2026-12-07 16:25 UTC
+
+<!-- mergify-revision-data: {"schema_version":1,"pull_number":14,"entries":[{"number":1,"change_type":"initial","old_sha":null,"new_sha":"5b5fdf62bea4d2dd3d635e1e3f9c9d7345031681","timestamp_iso":"2026-12-07T16:25:35Z","reason":"","replay_sha":null,"compare_url":null},{"number":2,"change_type":"content","old_sha":"5b5fdf62bea4d2dd3d635e1e3f9c9d7345031681","new_sha":"bd94584b3d2808c4e2013300620bfc9245ffaf3e","timestamp_iso":"2026-12-07T16:25:35Z","reason":"","replay_sha":"1ec7ab1b50edffda8de9746fbec16445937815c8","compare_url":"https://github.com/Mergifyio/httpx2-respx/compare/5b5fdf62bea4d2dd3d635e1e3f9c9d7345031681...1ec7ab1b50edffda8de9746fbec16445937815c8"}]} -->
