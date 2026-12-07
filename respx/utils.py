@@ -1,9 +1,12 @@
 import email
+import inspect
+import sys
 from collections import defaultdict
 from datetime import datetime
 from email.message import Message
 from typing import (
     Any,
+    Callable,
     Dict,
     Iterable,
     List,
@@ -19,6 +22,17 @@ from typing import (
 from urllib.parse import parse_qsl
 
 import httpx
+
+if sys.version_info >= (3, 14):  # pragma: nocover
+    import annotationlib
+
+    # Annotations are evaluated lazily (PEP 649): leave a name imported only
+    # for type checking unresolved instead of raising NameError.
+    _SIGNATURE_OPTIONS: Dict[str, Any] = {
+        "annotation_format": annotationlib.Format.FORWARDREF
+    }
+else:  # pragma: nocover
+    _SIGNATURE_OPTIONS: Dict[str, Any] = {}
 
 
 class MultiItems(defaultdict):
@@ -155,3 +169,37 @@ class SetCookie(
         )
         self = super().__new__(cls, "Set-Cookie", string)
         return self
+
+
+class ArgSpec(NamedTuple):
+    args: List[str]
+    defaults: Optional[Tuple[Any, ...]]
+
+
+def get_arg_spec(func: Callable[..., Any]) -> ArgSpec:
+    """
+    Return the positional parameters and defaults of a callable without
+    evaluating its annotations. Like inspect.getfullargspec(), it does not
+    follow __wrapped__, and keeps a bound method's first parameter.
+    """
+    try:
+        signature = inspect.signature(
+            func.__func__ if inspect.ismethod(func) else func,
+            follow_wrapped=False,
+            **_SIGNATURE_OPTIONS,
+        )
+    except Exception as error:
+        raise TypeError("unsupported callable") from error
+
+    positional = [
+        parameter
+        for parameter in signature.parameters.values()
+        if parameter.kind
+        in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    defaults = tuple(
+        parameter.default
+        for parameter in positional
+        if parameter.default is not inspect.Parameter.empty
+    )
+    return ArgSpec([parameter.name for parameter in positional], defaults or None)
