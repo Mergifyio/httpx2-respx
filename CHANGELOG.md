@@ -9,6 +9,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Record the call of a route whose async side effect is cancelled, as by the caller's
+  deadline, instead of leaving the route uncalled
 - Fix `TypeError: unsupported callable` on Python 3.14 when a decorated function or a
   side effect has a parameter annotated with a name imported only under
   `if TYPE_CHECKING:`, since annotations are evaluated lazily (PEP 649)
