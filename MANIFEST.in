@@ -2,6 +2,7 @@ recursive-exclude .github *
 recursive-exclude docs *
 recursive-exclude tests *
 exclude *.yaml
+exclude .mergify.yml
 exclude *.xml
 exclude flake.*
 exclude noxfile.py
