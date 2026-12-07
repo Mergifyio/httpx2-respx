@@ -1,71 +1,60 @@
-from typing import (
-    IO,
-    Any,
+from collections.abc import (
     AsyncIterable,
     Awaitable,
     Callable,
-    Dict,
     Iterable,
     Iterator,
-    List,
     Mapping,
-    Optional,
-    Pattern,
     Sequence,
-    Tuple,
-    Type,
-    TypeVar,
-    Union,
 )
+from re import Pattern
+from typing import IO, Any, TypeVar
 
 import httpx2
 
-URL = Tuple[
+URL = tuple[
     bytes,  # scheme
     bytes,  # host
-    Optional[int],  # port
+    int | None,  # port
     bytes,  # path
 ]
-Headers = List[Tuple[bytes, bytes]]
-Content = Union[str, bytes, Iterable[bytes], AsyncIterable[bytes]]
+Headers = list[tuple[bytes, bytes]]
+Content = str | bytes | Iterable[bytes] | AsyncIterable[bytes]
 
-HeaderTypes = Union[
-    httpx2.Headers,
-    Dict[str, str],
-    Dict[bytes, bytes],
-    Sequence[Tuple[str, str]],
-    Sequence[Tuple[bytes, bytes]],
-]
-CookieTypes = Union[Dict[str, str], Sequence[Tuple[str, str]]]
+HeaderTypes = (
+    httpx2.Headers
+    | dict[str, str]
+    | dict[bytes, bytes]
+    | Sequence[tuple[str, str]]
+    | Sequence[tuple[bytes, bytes]]
+)
+CookieTypes = dict[str, str] | Sequence[tuple[str, str]]
 
 DefaultType = TypeVar("DefaultType", bound=Any)
 
-URLPatternTypes = Union[str, Pattern[str], URL, httpx2.URL]
-QueryParamTypes = Union[
-    bytes, str, List[Tuple[str, Any]], Dict[str, Any], Tuple[Tuple[str, Any], ...]
-]
+URLPatternTypes = str | Pattern[str] | URL | httpx2.URL
+QueryParamTypes = (
+    bytes | str | list[tuple[str, Any]] | dict[str, Any] | tuple[tuple[str, Any], ...]
+)
 
-ResolvedResponseTypes = Optional[Union[httpx2.Request, httpx2.Response]]
-RouteResultTypes = Union[ResolvedResponseTypes, Awaitable[ResolvedResponseTypes]]
+ResolvedResponseTypes = httpx2.Request | httpx2.Response | None
+RouteResultTypes = ResolvedResponseTypes | Awaitable[ResolvedResponseTypes]
 CallableSideEffect = Callable[..., RouteResultTypes]
-SideEffectListTypes = Union[httpx2.Response, Exception, Type[Exception]]
-SideEffectTypes = Union[
-    CallableSideEffect,
-    Exception,
-    Type[Exception],
-    Iterator[SideEffectListTypes],
-]
+SideEffectListTypes = httpx2.Response | Exception | type[Exception]
+SideEffectTypes = (
+    CallableSideEffect | Exception | type[Exception] | Iterator[SideEffectListTypes]
+)
 
 # Borrowed from HTTPX's "private" types.
-FileContent = Union[IO[bytes], bytes, str]
-FileTypes = Union[
+FileContent = IO[bytes] | bytes | str
+FileTypes = (
     # file (or bytes)
-    FileContent,
+    FileContent
     # (filename, file (or bytes))
-    Tuple[Optional[str], FileContent],
+    | tuple[str | None, FileContent]
     # (filename, file (or bytes), content_type)
-    Tuple[Optional[str], FileContent, Optional[str]],
+    | tuple[str | None, FileContent, str | None]
     # (filename, file (or bytes), content_type, headers)
-    Tuple[Optional[str], FileContent, Optional[str], Mapping[str, str]],
-]
-RequestFiles = Union[Mapping[str, FileTypes], Sequence[Tuple[str, FileTypes]]]
+    | tuple[str | None, FileContent, str | None, Mapping[str, str]]
+)
+RequestFiles = Mapping[str, FileTypes] | Sequence[tuple[str, FileTypes]]

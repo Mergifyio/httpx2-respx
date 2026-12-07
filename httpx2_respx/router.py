@@ -1,17 +1,11 @@
 import inspect
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from functools import partial, update_wrapper, wraps
 from types import TracebackType
 from typing import (
     Any,
-    Callable,
-    Dict,
-    Generator,
-    List,
     NewType,
-    Optional,
-    Tuple,
-    Type,
     Union,
     cast,
     overload,
@@ -43,7 +37,7 @@ class Router:
         *,
         assert_all_called: bool = True,
         assert_all_mocked: bool = True,
-        base_url: Optional[str] = None,
+        base_url: str | None = None,
     ) -> None:
         self._assert_all_called = assert_all_called
         self._assert_all_mocked = assert_all_mocked
@@ -52,7 +46,7 @@ class Router:
         self.routes = RouteList()
         self.calls = CallList()
 
-        self._snapshots: List[Tuple] = []
+        self._snapshots: list[tuple] = []
         self.snapshot()
 
     def clear(self) -> None:
@@ -111,7 +105,7 @@ class Router:
     @overload
     def pop(
         self, name: str, default: DefaultType
-    ) -> Union[Route, DefaultType]: ...  # pragma: nocover
+    ) -> Route | DefaultType: ...  # pragma: nocover
 
     def pop(self, name, default=...):
         """
@@ -127,12 +121,12 @@ class Router:
             return default
 
     def route(
-        self, *patterns: Pattern, name: Optional[str] = None, **lookups: Any
+        self, *patterns: Pattern, name: str | None = None, **lookups: Any
     ) -> Route:
         route = Route(*patterns, **lookups)
         return self.add(route, name=name)
 
-    def add(self, route: Route, *, name: Optional[str] = None) -> Route:
+    def add(self, route: Route, *, name: str | None = None) -> Route:
         """
         Adds a route with optionally given name,
         replacing any existing route with same name or pattern.
@@ -149,9 +143,9 @@ class Router:
     def request(
         self,
         method: str,
-        url: Optional[URLPatternTypes] = None,
+        url: URLPatternTypes | None = None,
         *,
-        name: Optional[str] = None,
+        name: str | None = None,
         **lookups: Any,
     ) -> Route:
         if lookups:
@@ -166,63 +160,63 @@ class Router:
 
     def get(
         self,
-        url: Optional[URLPatternTypes] = None,
+        url: URLPatternTypes | None = None,
         *,
-        name: Optional[str] = None,
+        name: str | None = None,
         **lookups: Any,
     ) -> Route:
         return self.request(method="GET", url=url, name=name, **lookups)
 
     def post(
         self,
-        url: Optional[URLPatternTypes] = None,
+        url: URLPatternTypes | None = None,
         *,
-        name: Optional[str] = None,
+        name: str | None = None,
         **lookups: Any,
     ) -> Route:
         return self.request(method="POST", url=url, name=name, **lookups)
 
     def put(
         self,
-        url: Optional[URLPatternTypes] = None,
+        url: URLPatternTypes | None = None,
         *,
-        name: Optional[str] = None,
+        name: str | None = None,
         **lookups: Any,
     ) -> Route:
         return self.request(method="PUT", url=url, name=name, **lookups)
 
     def patch(
         self,
-        url: Optional[URLPatternTypes] = None,
+        url: URLPatternTypes | None = None,
         *,
-        name: Optional[str] = None,
+        name: str | None = None,
         **lookups: Any,
     ) -> Route:
         return self.request(method="PATCH", url=url, name=name, **lookups)
 
     def delete(
         self,
-        url: Optional[URLPatternTypes] = None,
+        url: URLPatternTypes | None = None,
         *,
-        name: Optional[str] = None,
+        name: str | None = None,
         **lookups: Any,
     ) -> Route:
         return self.request(method="DELETE", url=url, name=name, **lookups)
 
     def head(
         self,
-        url: Optional[URLPatternTypes] = None,
+        url: URLPatternTypes | None = None,
         *,
-        name: Optional[str] = None,
+        name: str | None = None,
         **lookups: Any,
     ) -> Route:
         return self.request(method="HEAD", url=url, name=name, **lookups)
 
     def options(
         self,
-        url: Optional[URLPatternTypes] = None,
+        url: URLPatternTypes | None = None,
         *,
-        name: Optional[str] = None,
+        name: str | None = None,
         **lookups: Any,
     ) -> Route:
         return self.request(method="OPTIONS", url=url, name=name, **lookups)
@@ -231,8 +225,8 @@ class Router:
         self,
         request: httpx2.Request,
         *,
-        response: Optional[httpx2.Response] = None,
-        route: Optional[Route] = None,
+        response: httpx2.Response | None = None,
+        route: Route | None = None,
     ) -> None:
         call = self.calls.record(request, response)
         if route:
@@ -335,15 +329,15 @@ class MockRouter(Router):
         *,
         assert_all_called: bool = True,
         assert_all_mocked: bool = True,
-        base_url: Optional[str] = None,
-        using: Optional[Union[str, Default]] = DEFAULT,
+        base_url: str | None = None,
+        using: str | Default | None = DEFAULT,
     ) -> None:
         super().__init__(
             assert_all_called=assert_all_called,
             assert_all_mocked=assert_all_mocked,
             base_url=base_url,
         )
-        self.Mocker: Optional[Type[Mocker]] = None
+        self.Mocker: type[Mocker] | None = None
         self._using = using
 
     @overload
@@ -351,10 +345,10 @@ class MockRouter(Router):
         self,
         func: None = None,
         *,
-        assert_all_called: Optional[bool] = None,
-        assert_all_mocked: Optional[bool] = None,
-        base_url: Optional[str] = None,
-        using: Optional[Union[str, Default]] = DEFAULT,
+        assert_all_called: bool | None = None,
+        assert_all_mocked: bool | None = None,
+        base_url: str | None = None,
+        using: str | Default | None = DEFAULT,
     ) -> "MockRouter": ...  # pragma: nocover
 
     @overload
@@ -362,20 +356,20 @@ class MockRouter(Router):
         self,
         func: Callable = ...,
         *,
-        assert_all_called: Optional[bool] = None,
-        assert_all_mocked: Optional[bool] = None,
-        base_url: Optional[str] = None,
-        using: Optional[Union[str, Default]] = DEFAULT,
+        assert_all_called: bool | None = None,
+        assert_all_mocked: bool | None = None,
+        base_url: str | None = None,
+        using: str | Default | None = DEFAULT,
     ) -> Callable: ...  # pragma: nocover
 
     def __call__(
         self,
-        func: Optional[Callable] = None,
+        func: Callable | None = None,
         *,
-        assert_all_called: Optional[bool] = None,
-        assert_all_mocked: Optional[bool] = None,
-        base_url: Optional[str] = None,
-        using: Optional[Union[str, Default]] = DEFAULT,
+        assert_all_called: bool | None = None,
+        assert_all_mocked: bool | None = None,
+        base_url: str | None = None,
+        using: str | Default | None = DEFAULT,
     ) -> Union["MockRouter", Callable]:
         """
         Decorator or Context Manager.
@@ -388,7 +382,7 @@ class MockRouter(Router):
             # - Only stage when using local ctx `with respx.mock(...) as respx_mock:`
             # - First stage when using local decorator `@respx.mock(...)`
             #   FYI, global ctx `with respx.mock:` hits __enter__ directly
-            settings: Dict[str, Any] = {
+            settings: dict[str, Any] = {
                 "base_url": base_url,
                 "using": using,
             }
@@ -437,9 +431,9 @@ class MockRouter(Router):
 
     def __exit__(
         self,
-        exc_type: Optional[Type[BaseException]] = None,
-        exc_value: Optional[BaseException] = None,
-        traceback: Optional[TracebackType] = None,
+        exc_type: type[BaseException] | None = None,
+        exc_value: BaseException | None = None,
+        traceback: TracebackType | None = None,
     ) -> None:
         self.stop(quiet=bool(exc_type is not None))
 
@@ -450,7 +444,7 @@ class MockRouter(Router):
         self.__exit__(*args)
 
     @property
-    def using(self) -> Optional[str]:
+    def using(self) -> str | None:
         from httpx2_respx.mocks import DEFAULT_MOCKER
 
         if self._using is None:
