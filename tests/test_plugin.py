@@ -27,14 +27,14 @@ def test_respx_mock_fixture(testdir):
 
 
         def test_with_extra_fixture(respx_mock, some_fixture):
-            import respx
+            import httpx2_respx as respx
             assert isinstance(respx_mock, respx.Router)
             assert some_fixture == "foobar"
 
 
         @pytest.mark.respx(assert_all_mocked=False)
         def test_marked_with_extra_fixture(respx_mock, some_fixture):
-            import respx
+            import httpx2_respx as respx
             assert isinstance(respx_mock, respx.Router)
             assert some_fixture == "foobar"
         """
@@ -48,5 +48,5 @@ def test_respx_mock_fixture(testdir):
             """
         )
     )
-    result = testdir.runpytest("-p", "respx")
+    result = testdir.runpytest("-p", "httpx2_respx")
     result.assert_outcomes(passed=4)

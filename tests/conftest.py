@@ -1,8 +1,8 @@
 import httpx2
 import pytest
 
-import respx
-from respx.fixtures import *  # noqa: F401, F403
+import httpx2_respx as respx
+from httpx2_respx.fixtures import *  # noqa: F401, F403
 
 pytest_plugins = ["pytester"]
 

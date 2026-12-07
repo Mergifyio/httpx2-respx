@@ -10,7 +10,7 @@
 For regular and simple use, use the HTTP method shorthands.
 See [Request API](#request-api) for parameters.
 
-> ::: respx.get
+> ::: httpx2_respx.get
 
 > <code>respx.<strong>options</strong>(...)</strong></code>
 
@@ -29,7 +29,7 @@ See [Request API](#request-api) for parameters.
 
 For full control, use the core `add` method.
 
-> ::: respx.add
+> ::: httpx2_respx.add
 >     :docstring:
 >
 > **Parameters:**

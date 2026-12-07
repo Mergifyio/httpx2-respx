@@ -453,7 +453,7 @@ class MockRouter(Router):
 
     @property
     def using(self) -> Optional[str]:
-        from respx.mocks import DEFAULT_MOCKER
+        from httpx2_respx.mocks import DEFAULT_MOCKER
 
         if self._using is None:
             using = None

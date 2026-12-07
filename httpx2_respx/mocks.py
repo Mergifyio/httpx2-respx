@@ -7,8 +7,8 @@ from unittest import mock
 import httpcore2
 import httpx2
 
-from respx.patterns import parse_url
-from respx.utils import get_arg_spec
+from httpx2_respx.patterns import parse_url
+from httpx2_respx.utils import get_arg_spec
 
 from .models import AllMockedAssertionError, PassThrough
 from .transports import TryTransport

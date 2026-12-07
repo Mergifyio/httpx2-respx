@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-import respx
+import httpx2_respx as respx
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("PASS_THROUGH") is None, reason="Remote pass-through disabled"
