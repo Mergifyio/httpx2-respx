@@ -2,7 +2,7 @@ from typing import cast
 
 import pytest
 
-import respx
+import httpx2_respx
 
 from .router import MockRouter
 
@@ -21,9 +21,9 @@ def respx_mock(request):
     respx_marker = request.node.get_closest_marker("respx")
 
     mock_router: MockRouter = (
-        respx.mock
+        httpx2_respx.mock
         if respx_marker is None
-        else cast(MockRouter, respx.mock(**respx_marker.kwargs))
+        else cast(MockRouter, httpx2_respx.mock(**respx_marker.kwargs))
     )
 
     with mock_router:

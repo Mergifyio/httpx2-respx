@@ -16,7 +16,7 @@ from warnings import warn
 
 import httpx2
 
-from respx.utils import SetCookie, get_arg_spec
+from httpx2_respx.utils import SetCookie, get_arg_spec
 
 from .patterns import M, Pattern
 from .types import (

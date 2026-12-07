@@ -8,10 +8,10 @@ import httpcore2
 import httpx2
 import pytest
 
-import respx
-from respx.models import Route
-from respx.patterns import M
-from respx.router import MockRouter
+import httpx2_respx as respx
+from httpx2_respx.models import Route
+from httpx2_respx.patterns import M
+from httpx2_respx.router import MockRouter
 
 
 async def test_http_methods(client):

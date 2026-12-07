@@ -27,7 +27,7 @@ from unittest.mock import ANY
 
 import httpx2
 
-from respx.utils import MultiItems, decode_data
+from httpx2_respx.utils import MultiItems, decode_data
 
 from .types import (
     URL as RawURL,

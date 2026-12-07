@@ -5,9 +5,9 @@ import httpcore2
 import httpx2
 import pytest
 
-from respx import Route, Router
-from respx.models import AllMockedAssertionError, PassThrough, RouteList
-from respx.patterns import Host, M, Method
+from httpx2_respx import Route, Router
+from httpx2_respx.models import AllMockedAssertionError, PassThrough, RouteList
+from httpx2_respx.patterns import Host, M, Method
 
 
 async def test_empty_router():

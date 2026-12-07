@@ -6,11 +6,11 @@ import httpcore2
 import httpx2
 import pytest
 
-import respx
-from respx import ASGIHandler, WSGIHandler
-from respx.mocks import Mocker
-from respx.models import AllMockedAssertionError
-from respx.router import MockRouter
+import httpx2_respx as respx
+from httpx2_respx import ASGIHandler, WSGIHandler
+from httpx2_respx.mocks import Mocker
+from httpx2_respx.models import AllMockedAssertionError
+from httpx2_respx.router import MockRouter
 
 
 @respx.mock
@@ -450,7 +450,7 @@ async def test_assert_all_mocked(client, assert_all_mocked, raises):
 
 
 def test_add_remove_targets():
-    from respx.mocks import HTTPCoreMocker
+    from httpx2_respx.mocks import HTTPCoreMocker
 
     target = "httpcore2._sync.connection.HTTPConnection"
     assert HTTPCoreMocker.targets.count(target) == 1
