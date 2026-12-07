@@ -1,0 +1,129 @@
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "httpx2-respx"
+version = "0.23.1"
+description = "A fork of RESPX that mocks the Python httpx2 and httpcore2 libraries."
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE.md"]
+authors = [{ name = "Jonas Lundberg", email = "jonas@5monkeys.se" }]
+maintainers = [{ name = "Mergify" }]
+keywords = [
+    "httpx2",
+    "httpcore2",
+    "respx",
+    "mock",
+    "responses",
+    "requests",
+    "async",
+    "http",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
+requires-python = ">=3.11"
+dependencies = ["httpx2>=2.16.2"]
+
+[project.urls]
+Homepage = "https://github.com/Mergifyio/httpx2-respx"
+GitHub = "https://github.com/Mergifyio/httpx2-respx"
+Changelog = "https://github.com/Mergifyio/httpx2-respx/blob/main/CHANGELOG.md"
+
+[project.entry-points.pytest11]
+httpx2_respx = "httpx2_respx.plugin"
+
+[dependency-groups]
+dev = [
+    "flask",
+    # Pinned: a new release changes what it reports, so each bump comes in a
+    # pull request of its own.
+    "mypy==2.4.1",
+    "poethepoet",
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "starlette",
+    "trio",
+]
+docs = [
+    "mkautodoc>=0.1.0",
+    "mkdocs",
+    "mkdocs-material",
+]
+
+[tool.uv.build-backend]
+module-root = ""
+source-include = ["CHANGELOG.md"]
+
+[tool.poe]
+# In the environment poe runs in: a uv executor would sync it back to the lock,
+# undoing CI's install of the lowest httpx2.
+executor.type = "simple"
+
+[tool.poe.tasks.test]
+help = "Run the test suite, passing any option to pytest"
+cmd = "pytest"
+
+[tool.poe.tasks.mypy]
+help = "Check the types"
+cmd = "mypy"
+
+[tool.poe.tasks.docs]
+help = "Build the documentation, or serve it with `serve`"
+cmd = "mkdocs ${command}"
+args = [{ name = "command", positional = true, default = "build" }]
+executor = { type = "uv", group = "docs" }
+
+[tool.pytest.ini_options]
+addopts = [
+    "-p", "no:httpx2_respx",
+    "--cov=httpx2_respx",
+    "--cov=tests",
+    "--cov-report=term-missing",
+    "--cov-report=xml",
+    "--cov-fail-under=100",
+    "-rxXs",
+]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+
+[tool.coverage.run]
+source = ["httpx2_respx", "tests"]
+branch = true
+
+[tool.coverage.report]
+skip_covered = true
+show_missing = true
+
+[tool.mypy]
+python_version = "3.11"
+files = ["httpx2_respx", "tests"]
+pretty = true
+no_implicit_reexport = true
+no_implicit_optional = true
+strict_equality = true
+strict_optional = true
+check_untyped_defs = true
+disallow_incomplete_defs = true
+ignore_missing_imports = false
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_unreachable = true
+show_error_codes = true
+
+[[tool.mypy.overrides]]
+module = ["pytest.*", "trio.*", "flask.*", "starlette.*"]
+ignore_missing_imports = true
