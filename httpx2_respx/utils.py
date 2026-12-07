@@ -2,21 +2,14 @@ import email
 import inspect
 import sys
 from collections import defaultdict
+from collections.abc import Callable, Iterable
 from datetime import datetime
 from email.message import Message
 from typing import (
     Any,
-    Callable,
-    Dict,
-    Iterable,
-    List,
     Literal,
     NamedTuple,
-    Optional,
-    Tuple,
-    Type,
     TypeVar,
-    Union,
     cast,
 )
 from urllib.parse import parse_qsl
@@ -28,15 +21,15 @@ if sys.version_info >= (3, 14):  # pragma: nocover
 
     # Annotations are evaluated lazily (PEP 649): leave a name imported only
     # for type checking unresolved instead of raising NameError.
-    _SIGNATURE_OPTIONS: Dict[str, Any] = {
+    _SIGNATURE_OPTIONS: dict[str, Any] = {
         "annotation_format": annotationlib.Format.FORWARDREF
     }
 else:  # pragma: nocover
-    _SIGNATURE_OPTIONS: Dict[str, Any] = {}
+    _SIGNATURE_OPTIONS: dict[str, Any] = {}
 
 
 class MultiItems(defaultdict):
-    def __init__(self, values: Optional[Iterable[Tuple[str, Any]]] = None) -> None:
+    def __init__(self, values: Iterable[tuple[str, Any]] | None = None) -> None:
         super().__init__(tuple)
         if values is not None:
             for key, value in values:
@@ -45,10 +38,10 @@ class MultiItems(defaultdict):
                 else:
                     self[key] += (value,)  # Extend with value
 
-    def get_list(self, key: str) -> List[Any]:
+    def get_list(self, key: str) -> list[Any]:
         return list(self[key])
 
-    def multi_items(self) -> List[Tuple[str, str]]:
+    def multi_items(self) -> list[tuple[str, str]]:
         return [(key, value) for key, values in self.items() for value in values]
 
     def append(self, key: str, value: Any) -> None:
@@ -57,7 +50,7 @@ class MultiItems(defaultdict):
 
 def _parse_multipart_form_data(
     content: bytes, *, content_type: str, encoding: str
-) -> Tuple[MultiItems, MultiItems]:
+) -> tuple[MultiItems, MultiItems]:
     form_data = b"\r\n".join(
         (
             b"MIME-Version: 1.0",
@@ -92,7 +85,7 @@ def _parse_urlencoded_data(content: bytes, *, encoding: str) -> MultiItems:
     )
 
 
-def decode_data(request: httpx2.Request) -> Tuple[MultiItems, MultiItems]:
+def decode_data(request: httpx2.Request) -> tuple[MultiItems, MultiItems]:
     content = request.read()
     content_type = request.headers.get("Content-Type", "")
 
@@ -125,23 +118,23 @@ class SetCookie(
     )
 ):
     def __new__(
-        cls: Type[Self],
+        cls: type[Self],
         name: str,
         value: str,
         *,
-        path: Optional[str] = None,
-        domain: Optional[str] = None,
-        expires: Optional[Union[str, datetime]] = None,
-        max_age: Optional[int] = None,
+        path: str | None = None,
+        domain: str | None = None,
+        expires: str | datetime | None = None,
+        max_age: int | None = None,
         http_only: bool = False,
-        same_site: Optional[Literal["Strict", "Lax", "None"]] = None,
+        same_site: Literal["Strict", "Lax", "None"] | None = None,
         secure: bool = False,
         partitioned: bool = False,
     ) -> Self:
         """
         https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie#syntax
         """
-        attrs: Dict[str, Union[str, bool]] = {name: value}
+        attrs: dict[str, str | bool] = {name: value}
         if path is not None:
             attrs["Path"] = path
         if domain is not None:
@@ -172,8 +165,8 @@ class SetCookie(
 
 
 class ArgSpec(NamedTuple):
-    args: List[str]
-    defaults: Optional[Tuple[Any, ...]]
+    args: list[str]
+    defaults: tuple[Any, ...] | None
 
 
 def get_arg_spec(func: Callable[..., Any]) -> ArgSpec:
