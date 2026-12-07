@@ -1,0 +1,59 @@
+extends: .github
+
+shared:
+  DefaultQueueOptions: &DefaultQueueOptions
+    merge_method: merge-batch
+    checks_timeout: auto
+  # `approved-reviews-by = @devs`, not `#approved-reviews-by`, which counts
+  # any account with write, a bot's included.
+  DefaultReviewCond: &DefaultReviewCond
+    - approved-reviews-by = @devs
+    - author = dependabot[bot]
+    - author = renovate[bot]
+
+queue_rules:
+  - name: automated updates
+    <<: *DefaultQueueOptions
+    queue_conditions:
+      - base = main
+      - author = renovate[bot]
+    batch_size: 7
+    batch_max_wait_time: 5min
+
+  - name: default
+    <<: *DefaultQueueOptions
+    queue_conditions:
+      - base = main
+
+pull_request_rules:
+  - name: request review
+    conditions:
+      - -author = dependabot[bot]
+      - -author = renovate[bot]
+      - -merged
+      - -closed
+      - -draft
+      - check-success = @github-actions/all-greens
+      - "#changes-requested-reviews-by = 0"
+      - review-requested != @devs
+      - not:
+          or: *DefaultReviewCond
+    actions:
+      request_reviews:
+        teams:
+          - devs
+
+merge_protections:
+  - name: 🤖 Continuous Integration
+    if: []
+    success_conditions:
+      - check-success = @github-actions/all-greens
+
+  - name: 👀 Review Requirements
+    if: []
+    success_conditions:
+      - or: *DefaultReviewCond
+
+merge_protections_settings:
+  reporting_method: deployments
+  auto_merge_conditions: true
