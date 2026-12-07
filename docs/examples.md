@@ -71,20 +71,18 @@ def test_list_users(mocked_api):
 
 **Session Scoped Fixtures**
 
-If a session scoped RESPX fixture is used in an async context, you also need to broaden the `pytest-asyncio`
- [event_loop](https://github.com/pytest-dev/pytest-asyncio#event_loop) fixture.
- You can use the `session_event_loop` utility for this. 
+If a session scoped RESPX fixture is used in an async context, it needs an event loop that lives
+as long as it does: give it `pytest-asyncio`'s session `loop_scope`.
 
 ``` python
 # conftest.py
-import pytest
-import respx
+import pytest_asyncio
 
-from respx.fixtures import session_event_loop as event_loop  # noqa: F401
+import httpx2_respx as respx
 
 
-@pytest.fixture(scope="session")
-async def mocked_api(event_loop):  # noqa: F811
+@pytest_asyncio.fixture(scope="session", loop_scope="session")
+async def mocked_api():
     async with respx.mock(base_url="https://foo.bar") as respx_mock:
         ...
         yield respx_mock
