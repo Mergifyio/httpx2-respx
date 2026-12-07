@@ -4,11 +4,11 @@ from typing import TYPE_CHECKING
 import httpx2
 import pytest
 
-import respx
+import httpx2_respx as respx
 
 if TYPE_CHECKING:
-    from respx.models import Route  # pragma: nocover
-    from respx.router import MockRouter  # pragma: nocover
+    from httpx2_respx.models import Route  # pragma: nocover
+    from httpx2_respx.router import MockRouter  # pragma: nocover
 
 pytestmark = pytest.mark.skipif(
     sys.version_info < (3, 14),

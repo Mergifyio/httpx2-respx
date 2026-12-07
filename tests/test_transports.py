@@ -3,9 +3,9 @@ import warnings
 import httpx2
 import pytest
 
-from respx.models import PassThrough
-from respx.router import Router
-from respx.transports import MockTransport
+from httpx2_respx.models import PassThrough
+from httpx2_respx.router import Router
+from httpx2_respx.transports import MockTransport
 
 
 def test_sync_transport_handler():

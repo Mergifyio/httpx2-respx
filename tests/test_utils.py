@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from respx.utils import SetCookie, get_arg_spec
+from httpx2_respx.utils import SetCookie, get_arg_spec
 
 
 class TestSetCookie:

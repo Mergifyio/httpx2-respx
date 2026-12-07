@@ -3,10 +3,10 @@ from pathlib import Path
 
 from setuptools import setup
 
-exec(Path("respx", "__version__.py").read_text())  # Load __version__ into locals
+exec(Path("httpx2_respx", "__version__.py").read_text())  # Load __version__ into locals
 
 setup(
-    name="respx",
+    name="httpx2-respx",
     version=locals()["__version__"],
     license="BSD-3-Clause",
     author="Jonas Lundberg",
@@ -34,9 +34,9 @@ setup(
         "Changelog": "https://github.com/lundberg/respx/blob/master/CHANGELOG.md",
         "Issues": "https://github.com/lundberg/respx/issues",
     },
-    packages=["respx"],
-    package_data={"respx": ["py.typed"]},
-    entry_points={"pytest11": ["respx = respx.plugin"]},
+    packages=["httpx2_respx"],
+    package_data={"httpx2_respx": ["py.typed"]},
+    entry_points={"pytest11": ["httpx2_respx = httpx2_respx.plugin"]},
     include_package_data=True,
     zip_safe=False,
     python_requires=">=3.11",

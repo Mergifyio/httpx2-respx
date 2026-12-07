@@ -5,7 +5,7 @@ from unittest.mock import ANY
 import httpx2
 import pytest
 
-from respx.patterns import (
+from httpx2_respx.patterns import (
     JSON,
     URL,
     Content,

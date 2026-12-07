@@ -13,6 +13,10 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Install as `httpx2-respx` and import as `httpx2_respx`, with its pytest plugin
+  registered as `httpx2_respx`, so that it installs next to `respx`; the `respx_mock`
+  fixture and the `respx` marker keep their names. With `respx` installed too, both
+  plugins define `respx_mock`: disable respx's with `-p no:respx`
 - Mock `httpx2` instead of `httpx`: routes and side effects receive an `httpx2.Request`
   and return an `httpx2.Response`, the default `httpcore` mocker patches `httpcore2`'s
   connections and proxies, and the `httpx` mocker patches `httpx2`'s clients

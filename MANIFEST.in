@@ -11,4 +11,4 @@ exclude CONTRIBUTING.md
 include README.md
 include CHANGELOG.md
 include LICENSE.md
-include respx/py.typed
+include httpx2_respx/py.typed
