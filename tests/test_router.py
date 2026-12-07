@@ -1,3 +1,4 @@
+import asyncio
 import warnings
 
 import httpcore
@@ -187,6 +188,54 @@ async def test_async_side_effect():
     request = httpx.Request("GET", "https://foo.bar/")
     response = await router.async_handler(request)
     assert response.status_code == 204
+
+
+async def test_async_side_effect_cancelled_records_the_call():
+    router = Router()
+    started = asyncio.Event()
+
+    async def effect(request):
+        started.set()
+        await asyncio.sleep(60)
+
+    route = router.get("https://foo.bar/").mock(side_effect=effect)
+
+    request = httpx.Request("GET", "https://foo.bar/")
+    task = asyncio.ensure_future(router.async_handler(request))
+    await started.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    assert route.call_count == 1
+    assert route.calls.last.request is request
+    assert not route.calls.last.has_response
+    assert router.calls.call_count == 1
+
+
+def test_async_side_effect_cancelled_by_trio_records_the_call():
+    import trio
+
+    router = Router()
+    started = trio.Event()
+
+    async def effect(request):
+        started.set()
+        await trio.sleep(60)
+
+    route = router.get("https://foo.bar/").mock(side_effect=effect)
+    request = httpx.Request("GET", "https://foo.bar/")
+
+    async def main():
+        async with trio.open_nursery() as nursery:
+            nursery.start_soon(router.async_handler, request)
+            await started.wait()
+            nursery.cancel_scope.cancel()
+
+    trio.run(main)
+
+    assert route.call_count == 1
+    assert not route.calls.last.has_response
 
 
 def test_side_effect_no_match():

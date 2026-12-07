@@ -299,6 +299,10 @@ class Router:
                         prospect = await prospect
                     except Exception as error:
                         raise SideEffectError(route, origin=error) from error
+                    except BaseException:
+                        # Cancelled while its side effect ran: it was still sent.
+                        self.record(request, response=None, route=route)
+                        raise
 
                 if prospect is not None:
                     resolved.route = route
