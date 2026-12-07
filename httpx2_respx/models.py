@@ -4,6 +4,7 @@ from typing import (
     Any,
     NamedTuple,
     Optional,
+    overload,
 )
 from unittest import mock
 from warnings import warn
@@ -17,6 +18,7 @@ from .types import (
     CallableSideEffect,
     Content,
     CookieTypes,
+    DefaultType,
     HeaderTypes,
     ResolvedResponseTypes,
     RouteResultTypes,
@@ -56,7 +58,7 @@ class Call(NamedTuple):
         return self.optional_response is not None
 
 
-class CallList(list, mock.NonCallableMock):
+class CallList(list[Call], mock.NonCallableMock):
     def __init__(self, *args: Sequence[Call], name: Any = "respx") -> None:
         super().__init__(*args)
         mock.NonCallableMock.__init__(self, name=name)
@@ -122,6 +124,11 @@ class MockResponse(httpx2.Response):
             )
 
 
+_RouteSnapshot = tuple[
+    Pattern, str | None, httpx2.Response | None, SideEffectTypes | None, bool, CallList
+]
+
+
 class Route:
     def __init__(
         self,
@@ -133,7 +140,7 @@ class Route:
         self._side_effect: SideEffectTypes | None = None
         self._pass_through: bool = False
         self._name: str | None = None
-        self._snapshots: list[tuple] = []
+        self._snapshots: list[_RouteSnapshot] = []
         self.calls = CallList(name=self)
         self.snapshot()
 
@@ -142,7 +149,7 @@ class Route:
             return False  # pragma: nocover
         return self.pattern == other.pattern
 
-    def __repr__(self):  # pragma: nocover
+    def __repr__(self) -> str:  # pragma: nocover
         name = f"name={self._name!r} " if self._name else ""
         return f"<Route {name}{self.pattern!r}>"
 
@@ -506,7 +513,15 @@ class RouteList:
 
         return route
 
-    def pop(self, name, default=...):
+    @overload
+    def pop(self, name: str) -> Route: ...  # pragma: nocover
+
+    @overload
+    def pop(
+        self, name: str, default: DefaultType
+    ) -> Route | DefaultType: ...  # pragma: nocover
+
+    def pop(self, name: str, default: Any = ...) -> Any:
         """
         Removes a route by name and returns it.
 
@@ -540,6 +555,6 @@ class PassThrough(Exception):
 
 
 class ResolvedRoute:
-    def __init__(self):
+    def __init__(self) -> None:
         self.route: Route | None = None
         self.response: ResolvedResponseTypes | None = None

@@ -39,7 +39,7 @@ def pop(name: str) -> Route: ...  # pragma: nocover
 def pop(name: str, default: DefaultType) -> Route | DefaultType: ...  # pragma: nocover
 
 
-def pop(name, default=...):
+def pop(name: str, default: Any = ...) -> Any:
     global mock
     return mock.pop(name, default=default)
 

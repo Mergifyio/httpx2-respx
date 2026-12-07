@@ -10,6 +10,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 
 - Support Python 3.15
+- Type the whole package, checked with `mypy --strict`: the `respx_mock` fixture, the
+  `mock` decorator, routes and patterns no longer give a strict type checker `Any`
 
 ### Changed
 

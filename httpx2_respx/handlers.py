@@ -33,10 +33,10 @@ class AsyncTransportHandler:
 
 
 class WSGIHandler(TransportHandler):
-    def __init__(self, app: Callable, **kwargs: Any) -> None:
+    def __init__(self, app: Callable[..., Any], **kwargs: Any) -> None:
         super().__init__(httpx2.WSGITransport(app=app, **kwargs))
 
 
 class ASGIHandler(AsyncTransportHandler):
-    def __init__(self, app: Callable, **kwargs: Any) -> None:
+    def __init__(self, app: Callable[..., Any], **kwargs: Any) -> None:
         super().__init__(httpx2.ASGITransport(app=app, **kwargs))
