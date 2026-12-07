@@ -7,6 +7,10 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Support Python 3.15
+
 ### Changed
 
 - Mock `httpx2` instead of `httpx`: routes and side effects receive an `httpx2.Request`
