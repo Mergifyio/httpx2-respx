@@ -1,6 +1,6 @@
 import re
 
-import httpx
+import httpx2
 import pytest
 
 import respx
@@ -39,7 +39,7 @@ async def backend_test():
     with pytest.raises(AssertionError, match="Expected '<Route name='get_foobar'"):
         foobar1.calls.assert_called_once()
 
-    async with httpx.AsyncClient() as client:
+    async with httpx2.AsyncClient() as client:
         get_response = await client.get(url)
         del_response = await client.delete(url)
 
@@ -50,8 +50,8 @@ async def backend_test():
     assert foobar1.calls.call_count == 1
 
     _request, _response = foobar1.calls[-1]
-    assert isinstance(_request, httpx.Request)
-    assert isinstance(_response, httpx.Response)
+    assert isinstance(_request, httpx2.Request)
+    assert isinstance(_response, httpx2.Response)
     assert foobar1.calls.last.request is _request
     assert foobar1.calls.last.response is _response
     assert _request.method == "GET"
@@ -63,8 +63,8 @@ async def backend_test():
     assert id(_response) != id(get_response)
 
     _request, _response = foobar2.calls[-1]
-    assert isinstance(_request, httpx.Request)
-    assert isinstance(_response, httpx.Response)
+    assert isinstance(_request, httpx2.Request)
+    assert isinstance(_response, httpx2.Response)
     assert _request.method == "DELETE"
     assert _request.url == url
     assert _response.status_code == del_response.status_code == 200

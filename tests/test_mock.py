@@ -2,8 +2,8 @@ import socket
 from contextlib import ExitStack as does_not_raise
 from unittest import mock
 
-import httpcore
-import httpx
+import httpcore2
+import httpx2
 import pytest
 
 import respx
@@ -70,8 +70,8 @@ def test_global_sync_decorator():
     @respx.mock
     def test():
         assert respx.calls.call_count == 0
-        request = respx.get("https://foo.bar/") % httpx.Response(202)
-        response = httpx.get("https://foo.bar/")
+        request = respx.get("https://foo.bar/") % httpx2.Response(202)
+        response = httpx2.get("https://foo.bar/")
         assert request.called is True
         assert response.status_code == 202
         assert respx.calls.call_count == 1
@@ -85,7 +85,7 @@ async def test_global_async_decorator(client):
     @respx.mock
     async def test():
         assert respx.calls.call_count == 0
-        request = respx.get("https://foo.bar/") % httpx.Response(202)
+        request = respx.get("https://foo.bar/") % httpx2.Response(202)
         response = await client.get("https://foo.bar/")
         assert request.called is True
         assert response.status_code == 202
@@ -102,14 +102,14 @@ def test_local_sync_decorator(using):
     def test(respx_mock):
         assert respx.calls.call_count == 0
         request = respx_mock.get("https://foo.bar/") % 202
-        response = httpx.get("https://foo.bar/")
+        response = httpx2.get("https://foo.bar/")
         assert request.called is True
         assert response.status_code == 202
         assert respx.calls.call_count == 0
         assert respx_mock.calls.call_count == 1
 
         with pytest.raises(AllMockedAssertionError):
-            httpx.post("https://foo.bar/")
+            httpx2.post("https://foo.bar/")
 
     assert respx.calls.call_count == 0
     test()
@@ -122,9 +122,9 @@ async def test_local_async_decorator(client, using):
     async def test(respx_mock):
         assert respx.calls.call_count == 0
 
-        stream = httpx.ByteStream(b"foobar")
+        stream = httpx2.ByteStream(b"foobar")
         request = respx_mock.get("https://foo.bar/").mock(
-            return_value=httpx.Response(202, stream=stream)
+            return_value=httpx2.Response(202, stream=stream)
         )
 
         response = await client.get("https://foo.bar/")
@@ -135,7 +135,7 @@ async def test_local_async_decorator(client, using):
         assert respx_mock.calls.call_count == 1
 
         with pytest.raises(AllMockedAssertionError):
-            httpx.post("https://foo.bar/")
+            httpx2.post("https://foo.bar/")
 
     assert respx.calls.call_count == 0
     await test()
@@ -159,7 +159,7 @@ def test_local_decorator_without_reference():
     @router
     def test():
         assert respx.calls.call_count == 0
-        response = httpx.get("https://foo.bar/")
+        response = httpx2.get("https://foo.bar/")
         assert route.called is True
         assert response.status_code == 202
         assert respx.calls.call_count == 0
@@ -271,7 +271,7 @@ async def test_configured_decorator(client):
         response = await client.get("https://some.thing/")
 
         assert response.status_code == 200
-        assert response.headers == httpx.Headers()
+        assert response.headers == httpx2.Headers()
         assert response.text == ""
 
         assert request.called is False
@@ -304,7 +304,7 @@ async def test_configured_router_reuse(client):
     assert router.calls.call_count == 0
 
     with router:
-        route.return_value = httpx.Response(202)
+        route.return_value = httpx2.Response(202)
         response = await client.get("https://foo/bar/")
         assert route.called == True  # noqa: E712
         assert response.status_code == 202
@@ -346,7 +346,7 @@ async def test_nested_base_url(respx_mock):
         request3 = foobar_mock.route() % dict(content="ok")
         request4 = foobar_mock.patch("http://localhost/egg/") % 204
 
-        async with httpx.AsyncClient(base_url="https://foo.bar/api") as client:
+        async with httpx2.AsyncClient(base_url="https://foo.bar/api") as client:
             response = await client.get("/baz/")
             assert request1.called is True
             assert response.text == "baz"
@@ -438,7 +438,7 @@ async def test_assert_all_called(client, assert_all_called, do_post, raises):
 async def test_assert_all_mocked(client, assert_all_mocked, raises):
     with raises:
         with MockRouter(assert_all_mocked=assert_all_mocked) as respx_mock:
-            response = httpx.get("https://foo.bar/")
+            response = httpx2.get("https://foo.bar/")
             assert respx_mock.calls.call_count == 1
             assert response.status_code == 200
     with raises:
@@ -452,7 +452,7 @@ async def test_assert_all_mocked(client, assert_all_mocked, raises):
 def test_add_remove_targets():
     from respx.mocks import HTTPCoreMocker
 
-    target = "httpcore._sync.connection.HTTPConnection"
+    target = "httpcore2._sync.connection.HTTPConnection"
     assert HTTPCoreMocker.targets.count(target) == 1
     HTTPCoreMocker.add_targets(target)
     assert HTTPCoreMocker.targets.count(target) == 1
@@ -460,8 +460,8 @@ def test_add_remove_targets():
     pre_add_count = len(HTTPCoreMocker.targets)
     try:
         HTTPCoreMocker.add_targets(
-            "httpx._transports.asgi.ASGITransport",
-            "httpx._transports.wsgi.WSGITransport",
+            "httpx2._transports.asgi.ASGITransport",
+            "httpx2._transports.wsgi.WSGITransport",
         )
         assert len(HTTPCoreMocker.targets) == pre_add_count + 2
 
@@ -469,8 +469,8 @@ def test_add_remove_targets():
         assert len(HTTPCoreMocker.targets) == pre_add_count + 2
     finally:
         HTTPCoreMocker.remove_targets(
-            "httpx._transports.asgi.ASGITransport",
-            "httpx._transports.wsgi.WSGITransport",
+            "httpx2._transports.asgi.ASGITransport",
+            "httpx2._transports.wsgi.WSGITransport",
         )
         assert len(HTTPCoreMocker.targets) == pre_add_count
 
@@ -479,13 +479,13 @@ def test_add_remove_targets():
 async def test_proxies(proxy_url):
     with respx.mock:
         respx.get("https://foo.bar/") % dict(json={"foo": "bar"})
-        with httpx.Client(proxy=proxy_url) as client:
+        with httpx2.Client(proxy=proxy_url) as client:
             response = client.get("https://foo.bar/")
         assert response.json() == {"foo": "bar"}
 
     async with respx.mock:
         respx.get("https://foo.bar/") % dict(json={"foo": "bar"})
-        async with httpx.AsyncClient(proxy=proxy_url) as client:
+        async with httpx2.AsyncClient(proxy=proxy_url) as client:
             response = await client.get("https://foo.bar/")
         assert response.json() == {"foo": "bar"}
 
@@ -494,8 +494,8 @@ async def test_proxies(proxy_url):
         with mock.patch(
             "socket.create_connection", side_effect=socket.error("test request blocked")
         ) as connect:
-            with httpx.Client(proxy=proxy_url) as client:
-                with pytest.raises(httpx.NetworkError):  # pragma: no branch
+            with httpx2.Client(proxy=proxy_url) as client:
+                with pytest.raises(httpx2.NetworkError):  # pragma: no branch
                     client.get("https://foo.bar/")
         assert connect.called is True
         assert route.called is True
@@ -507,8 +507,8 @@ async def test_proxies(proxy_url):
             "anyio.connect_tcp",
             side_effect=ConnectionRefusedError("test request blocked"),
         ) as open_connection:
-            async with httpx.AsyncClient(proxy=proxy_url) as client:
-                with pytest.raises(httpx.NetworkError):  # pragma: no branch
+            async with httpx2.AsyncClient(proxy=proxy_url) as client:
+                with pytest.raises(httpx2.NetworkError):  # pragma: no branch
                     await client.get("https://foo.bar/")
         assert open_connection.called is True
         assert route.called is True
@@ -522,8 +522,8 @@ async def test_proxies(proxy_url):
         with mock.patch(
             "socket.create_connection", side_effect=socket.error("test request blocked")
         ) as connect:
-            with httpx.Client(proxy=proxy_url) as client:
-                with pytest.raises(httpx.NetworkError):  # pragma: no branch
+            with httpx2.Client(proxy=proxy_url) as client:
+                with pytest.raises(httpx2.NetworkError):  # pragma: no branch
                     client.get("https://foo.bar/")
         assert connect.called is True
         assert connect_route.called is True
@@ -538,8 +538,8 @@ async def test_proxies(proxy_url):
             "anyio.connect_tcp",
             side_effect=ConnectionRefusedError("test request blocked"),
         ) as open_connection:
-            async with httpx.AsyncClient(proxy=proxy_url) as client:
-                with pytest.raises(httpx.NetworkError):  # pragma: no branch
+            async with httpx2.AsyncClient(proxy=proxy_url) as client:
+                with pytest.raises(httpx2.NetworkError):  # pragma: no branch
                     await client.get("https://foo.bar/")
         assert open_connection.called is True
         assert connect_route.called is True
@@ -547,29 +547,29 @@ async def test_proxies(proxy_url):
 
     with respx.mock:
         connect_route = respx.route(method="CONNECT", url=f"{proxy_url}/").mock(
-            return_value=httpx.Response(407)
+            return_value=httpx2.Response(407)
         )
         respx.get("https://foo.bar/").pass_through()
-        with httpx.Client(proxy=proxy_url) as client:
-            with pytest.raises(httpx.ProxyError):
+        with httpx2.Client(proxy=proxy_url) as client:
+            with pytest.raises(httpx2.ProxyError):
                 client.get("https://foo.bar/")
         assert connect_route.called is True
 
     async with respx.mock:
         connect_route = respx.route(method="CONNECT", url=f"{proxy_url}/").mock(
-            return_value=httpx.Response(407)
+            return_value=httpx2.Response(407)
         )
         respx.get("https://foo.bar/").pass_through()
-        async with httpx.AsyncClient(proxy=proxy_url) as client:
-            with pytest.raises(httpx.ProxyError):
+        async with httpx2.AsyncClient(proxy=proxy_url) as client:
+            with pytest.raises(httpx2.ProxyError):
                 await client.get("https://foo.bar/")
         assert connect_route.called is True
 
 
 async def test_uds():
     async with respx.mock:
-        uds = httpx.AsyncHTTPTransport(uds="/tmp/foobar.sock")
-        async with httpx.AsyncClient(transport=uds) as client:
+        uds = httpx2.AsyncHTTPTransport(uds="/tmp/foobar.sock")
+        async with httpx2.AsyncClient(transport=uds) as client:
             request = respx.get("https://foo.bar/") % 202
             response = await client.get("https://foo.bar/")
             assert request.called is True
@@ -580,8 +580,8 @@ async def test_mock_using_none():
     @respx.mock(using=None)
     async def test(respx_mock):
         respx_mock.get("https://example.org/") % 204
-        transport = httpx.MockTransport(respx_mock.handler)
-        async with httpx.AsyncClient(transport=transport) as client:
+        transport = httpx2.MockTransport(respx_mock.handler)
+        async with httpx2.AsyncClient(transport=transport) as client:
             response = await client.get("https://example.org/")
             assert response.status_code == 204
 
@@ -594,8 +594,8 @@ async def test_router_using__none():
 
     @router
     async def test():
-        transport = httpx.MockTransport(router.handler)
-        async with httpx.AsyncClient(transport=transport) as client:
+        transport = httpx2.MockTransport(router.handler)
+        async with httpx2.AsyncClient(transport=transport) as client:
             response = await client.get("https://example.org/")
             assert response.status_code == 204
 
@@ -620,11 +620,11 @@ def test_mocker_subclass():
 
 
 def test_sync_httpx_mocker():
-    class TestTransport(httpx.BaseTransport):
+    class TestTransport(httpx2.BaseTransport):
         def handle_request(self, *args, **kwargs):
             raise RuntimeError("would pass through")
 
-    client = httpx.Client(transport=TestTransport())
+    client = httpx2.Client(transport=TestTransport())
 
     @respx.mock(using="httpx")
     def test(respx_mock):
@@ -648,11 +648,11 @@ def test_sync_httpx_mocker():
 
 
 async def test_async_httpx_mocker():
-    class TestTransport(httpx.AsyncBaseTransport):
+    class TestTransport(httpx2.AsyncBaseTransport):
         async def handle_async_request(self, *args, **kwargs):
             raise RuntimeError("would pass through")
 
-    client = httpx.AsyncClient(transport=TestTransport())
+    client = httpx2.AsyncClient(transport=TestTransport())
 
     @respx.mock
     @respx.mock(using="httpx")
@@ -664,7 +664,7 @@ async def test_async_httpx_mocker():
                 yield b'{"foo"'
                 yield b':"bar"}'
 
-            return httpx.Response(204, content=content())
+            return httpx2.Response(204, content=content())
 
         mock_route = respx_mock.get("https://example.org/")
         mock_route.side_effect = streaming_side_effect
@@ -691,7 +691,7 @@ async def test_async_httpx_mocker():
 async def test_async_side_effect(client, using):
     async def effect(request, slug):
         assert request.extensions.get("timeout", {}).get("read") == 44.0
-        return httpx.Response(204, text=slug)
+        return httpx2.Response(204, text=slug)
 
     async with respx.mock(using=using) as respx_mock:
         mock_route = respx_mock.get(
@@ -706,11 +706,11 @@ async def test_async_side_effect(client, using):
 @pytest.mark.parametrize("using", ["httpcore", "httpx"])
 async def test_async_side_effect__exception(client, using):
     async def effect(request):
-        raise httpx.ConnectTimeout("X-P", request=request)
+        raise httpx2.ConnectTimeout("X-P", request=request)
 
     async with respx.mock(using=using) as respx_mock:
         mock_route = respx_mock.get("https://example.org/").mock(side_effect=effect)
-        with pytest.raises(httpx.ConnectTimeout):
+        with pytest.raises(httpx2.ConnectTimeout):
             await client.get("https://example.org/")
         assert mock_route.called
 
@@ -750,13 +750,13 @@ def test_sync_app_route(using):
 
     with respx.mock(using=using, base_url="https://foo.bar/") as respx_mock:
         app_route = respx_mock.route().mock(side_effect=WSGIHandler(app))
-        response = httpx.get("https://foo.bar/baz/")
+        response = httpx2.get("https://foo.bar/baz/")
         assert response.json() == {"ham": "spam"}
         assert app_route.called
 
     with respx.mock:
         respx.route(host="foo.bar").mock(side_effect=WSGIHandler(app))
-        response = httpx.get("https://foo.bar/baz/")
+        response = httpx2.get("https://foo.bar/baz/")
         assert response.json() == {"ham": "spam"}
 
 
@@ -771,17 +771,17 @@ async def test_httpcore_request(url, port):
     async with MockRouter(using="httpcore") as router:
         router.get(url) % dict(text="foobar")
 
-        request = httpcore.Request(
+        request = httpcore2.Request(
             b"GET",
-            httpcore.URL(scheme=b"https", host=b"foo.bar", port=port, target=b"/"),
+            httpcore2.URL(scheme=b"https", host=b"foo.bar", port=port, target=b"/"),
         )
 
-        with httpcore.ConnectionPool() as http:
+        with httpcore2.ConnectionPool() as http:
             response = http.handle_request(request)
             body = response.read()
             assert body == b"foobar"
 
-        async with httpcore.AsyncConnectionPool() as http:
+        async with httpcore2.AsyncConnectionPool() as http:
             response = await http.handle_async_request(request)
             body = await response.aread()
             assert body == b"foobar"
@@ -791,14 +791,14 @@ async def test_route_rollback():
     respx_mock = respx.mock()
 
     def example(request, route):
-        route.mock(return_value=httpx.Response(404))
-        return httpx.Response(202)
+        route.mock(return_value=httpx2.Response(404))
+        return httpx2.Response(202)
 
     route = respx_mock.delete("https://example.org/foobar/")
     route.side_effect = example
 
     with respx_mock:
-        async with httpx.AsyncClient(base_url="https://example.org/") as client:
+        async with httpx2.AsyncClient(base_url="https://example.org/") as client:
             response = await client.delete("/foobar/")
             assert response.status_code == 202
 
@@ -806,6 +806,6 @@ async def test_route_rollback():
             assert response.status_code == 404
 
     with respx_mock:
-        async with httpx.AsyncClient(base_url="https://example.org/") as client:
+        async with httpx2.AsyncClient(base_url="https://example.org/") as client:
             response = await client.delete("/foobar/")
             assert response.status_code == 202

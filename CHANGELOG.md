@@ -7,10 +7,16 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
-### Added
+### Changed
 
-- Mock `httpx2`'s requests: the default `httpcore` mocker also patches `httpcore2`'s
-  connections and proxies, when it is installed
+- Mock `httpx2` instead of `httpx`: routes and side effects receive an `httpx2.Request`
+  and return an `httpx2.Response`, the default `httpcore` mocker patches `httpcore2`'s
+  connections and proxies, and the `httpx` mocker patches `httpx2`'s clients
+
+### Removed
+
+- Support for `httpx` and `httpcore`, and for Python 3.8 to 3.10: requires `httpx2`
+  2.16.2 or later, on Python 3.11 or later
 
 ### Fixed
 
