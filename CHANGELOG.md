@@ -7,6 +7,11 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Mock `httpx2`'s requests: the default `httpcore` mocker also patches `httpcore2`'s
+  connections and proxies, when it is installed
+
 ### Fixed
 
 - Fix `TypeError: unsupported callable` on Python 3.14 when a decorated function or a
