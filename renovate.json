@@ -6,5 +6,12 @@
   ],
   "rebaseWhen": "conflicted",
   "minimumReleaseAge": "7 days",
-  "osvVulnerabilityAlerts": true
+  "osvVulnerabilityAlerts": true,
+  "packageRules": [
+    {
+      "description": "uv builds the package with its bundled uv_build only when its version is in the build-system's range",
+      "matchPackageNames": ["uv", "uv-build", "uv_build"],
+      "groupName": "uv"
+    }
+  ]
 }

@@ -19,6 +19,8 @@ permissions:
 env:
   FORCE_COLOR: 1
   PYTHONUNBUFFERED: "1"
+  # Every uv command fails rather than update a uv.lock that pyproject.toml outgrew.
+  UV_LOCKED: "1"
 
 jobs:
   lint:
@@ -52,42 +54,70 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 4
       matrix:
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         with:
-          python-version: ${{ matrix.python-version }}
-      - run: pip install nox
-      - name: Test
-        run: nox -N -s test-${{ matrix.python-version }} -- -v
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: ${{ env.UV_PYTHON }}
+      - run: pip install --require-hashes -r requirements-uv.txt
+      - run: uv sync
+      - run: uv run poe test -v
+
+  # The lock holds the latest httpx2: this tests the lowest the package accepts.
+  test-lowest-httpx2:
+    name: Test the lowest httpx2
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.11"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: ${{ env.UV_PYTHON }}
+      - run: pip install --require-hashes -r requirements-uv.txt
+      - run: uv sync
+      - run: uv pip install --upgrade --resolution lowest-direct -r pyproject.toml
+      - run: uv run --no-sync poe test -v
 
   check-types:
     name: Check Typing
     runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.11"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         with:
-          python-version: "3.11"
-      - run: pip install nox
-      - name: Run mypy
-        run: nox -N -s mypy
+          python-version: ${{ env.UV_PYTHON }}
+      - run: pip install --require-hashes -r requirements-uv.txt
+      - run: uv sync
+      - run: uv run poe mypy
 
   check-docs:
     name: Check Docs
     runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.11"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         with:
-          python-version: "3.11"
-      - run: pip install nox
-      - name: Build
-        run: nox -N -s docs
+          python-version: ${{ env.UV_PYTHON }}
+      - run: pip install --require-hashes -r requirements-uv.txt
+      - run: uv sync
+      - run: uv run poe docs
 
   # The check Mergify's merge protections wait for (.mergify.yml).
   all-greens:
@@ -95,6 +125,7 @@ jobs:
     needs:
       - lint
       - test
+      - test-lowest-httpx2
       - check-types
       - check-docs
     runs-on: ubuntu-latest
