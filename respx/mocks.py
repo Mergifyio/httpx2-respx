@@ -4,8 +4,8 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, ClassVar, Dict, List, Type
 from unittest import mock
 
-import httpcore
-import httpx
+import httpcore2
+import httpx2
 
 from respx.patterns import parse_url
 from respx.utils import get_arg_spec
@@ -86,9 +86,6 @@ class Mocker(ABC):
                     cls._patches.append(patch)
                 except AttributeError:
                     pass
-                except ModuleNotFoundError:  # pragma: nocover
-                    # httpcore2 comes with httpx2, which needs Python 3.11.
-                    pass
 
     @classmethod
     def stop(cls, force: bool = False) -> None:
@@ -148,8 +145,8 @@ class Mocker(ABC):
 class HTTPXMocker(Mocker):
     name = "httpx"
     targets = [
-        "httpx._client.Client",
-        "httpx._client.AsyncClient",
+        "httpx2._client.Client",
+        "httpx2._client.AsyncClient",
     ]
     target_methods = ["_transport_for_url"]
 
@@ -161,7 +158,7 @@ class HTTPXMocker(Mocker):
                 if inspect.iscoroutinefunction(self.request)
                 else cls.handler
             )
-            mock_transport = httpx.MockTransport(handler)
+            mock_transport = httpx2.MockTransport(handler)
             pass_through_transport = spec(self, *args, **kwargs)
             transport = TryTransport([mock_transport, pass_through_transport])
             return transport
@@ -266,12 +263,6 @@ class AbstractRequestMocker(Mocker):
 class HTTPCoreMocker(AbstractRequestMocker):
     name = "httpcore"
     targets = [
-        "httpcore._sync.connection.HTTPConnection",
-        "httpcore._sync.connection_pool.ConnectionPool",
-        "httpcore._sync.http_proxy.HTTPProxy",
-        "httpcore._async.connection.AsyncHTTPConnection",
-        "httpcore._async.connection_pool.AsyncConnectionPool",
-        "httpcore._async.http_proxy.AsyncHTTPProxy",
         "httpcore2._sync.connection.HTTPConnection",
         "httpcore2._sync.connection_pool.ConnectionPool",
         "httpcore2._sync.http_proxy.HTTPProxy",
@@ -318,7 +309,7 @@ class HTTPCoreMocker(AbstractRequestMocker):
             request.url.port,
             request.url.target if method != "CONNECT" else b"/",
         )
-        return httpx.Request(
+        return httpx2.Request(
             method,
             parse_url(raw_url),
             headers=request.headers,
@@ -329,9 +320,9 @@ class HTTPCoreMocker(AbstractRequestMocker):
     @classmethod
     def from_sync_httpx_response(cls, httpx_response, target, **kwargs):
         """
-        Create a `httpcore` response from a `HTTPX` response.
+        Create an `httpcore2` response from an `httpx2` response.
         """
-        return httpcore.Response(
+        return httpcore2.Response(
             status=httpx_response.status_code,
             headers=httpx_response.headers.raw,
             content=httpx_response.stream,
@@ -341,7 +332,7 @@ class HTTPCoreMocker(AbstractRequestMocker):
     @classmethod
     async def from_async_httpx_response(cls, httpx_response, target, **kwargs):
         """
-        Create a `httpcore` response from a `HTTPX` response.
+        Create an `httpcore2` response from an `httpx2` response.
         """
         return cls.from_sync_httpx_response(httpx_response, target, **kwargs)
 
