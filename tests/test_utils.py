@@ -1,5 +1,5 @@
 import functools
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -8,7 +8,7 @@ from httpx2_respx.utils import SetCookie, get_arg_spec
 
 class TestSetCookie:
     def test_can_render_all_attributes(self) -> None:
-        expires = datetime.fromtimestamp(0, tz=timezone.utc)
+        expires = datetime.fromtimestamp(0, tz=UTC)
         cookie = SetCookie(
             "foo",
             value="bar",
