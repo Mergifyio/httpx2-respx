@@ -606,6 +606,64 @@ def test_router_using__invalid():
         _ = respx.MockRouter(using=123).using  # type: ignore[arg-type]
 
 
+@pytest.mark.parametrize("default", [False, True])
+def test_router_using__unknown_name(monkeypatch, default):
+    if default:
+        monkeypatch.setattr("httpx2_respx.mocks.DEFAULT_MOCKER", "foobar")
+    router = respx.MockRouter() if default else respx.MockRouter(using="foobar")
+
+    with pytest.raises(ValueError, match="No mocker is named 'foobar'"):
+        router.start()
+
+    assert all(router not in mocker.routers for mocker in Mocker.registry.values())
+
+
+def test_mocker_cannot_patch_a_missing_target(monkeypatch):
+    from httpx2_respx.mocks import HTTPCoreMocker
+
+    connection = httpcore2._sync.connection.HTTPConnection
+    handle_request = connection.handle_request
+    # The session fixtures keep the mocker started: start it anew on its own.
+    monkeypatch.setattr(HTTPCoreMocker, "_patches", [])
+    monkeypatch.setattr(
+        HTTPCoreMocker,
+        "targets",
+        [
+            "httpcore2._sync.connection.HTTPConnection",
+            "httpcore2._sync.connection.Missing",
+        ],
+    )
+    router = respx.MockRouter(using="httpcore")
+
+    with pytest.raises(AttributeError, match=r"cannot patch .*\.Missing"):
+        router.start()
+
+    assert HTTPCoreMocker._patches == []
+    assert connection.handle_request is handle_request
+    assert router not in HTTPCoreMocker.routers
+
+
+def test_mocker_keeps_its_targets_when_an_added_one_cannot_be_patched(monkeypatch):
+    from httpx2_respx.mocks import HTTPCoreMocker
+
+    # The session fixtures keep the mocker started: start it anew on its own.
+    monkeypatch.setattr(HTTPCoreMocker, "_patches", [])
+    monkeypatch.setattr(HTTPCoreMocker, "routers", [])
+    targets = list(HTTPCoreMocker.targets)
+
+    with respx.mock(using="httpcore") as respx_mock:
+        route = respx_mock.get("https://foo.bar/") % 204
+        patches = len(HTTPCoreMocker._patches)
+
+        with pytest.raises(AttributeError, match=r"cannot patch .*\.Missing"):
+            HTTPCoreMocker.add_targets("httpcore2._sync.connection.Missing")
+
+        assert HTTPCoreMocker.targets == targets
+        assert len(HTTPCoreMocker._patches) == patches
+        assert httpx2.get("https://foo.bar/").status_code == 204
+        assert route.called
+
+
 def test_mocker_subclass():
     with pytest.raises(TypeError, match="unique name"):
 

@@ -462,11 +462,27 @@ class MockRouter(Router):
         """
         Register transport, snapshot router and start patching.
         """
+        using = self.using
+        if using is None:
+            self.Mocker = None
+        elif using in Mocker.registry:
+            self.Mocker = Mocker.registry[using]
+        else:
+            names = ", ".join(map(repr, sorted(Mocker.registry)))
+            raise ValueError(
+                f"No mocker is named {using!r}: pass `using=` one of {names}, "
+                "or None to patch nothing"
+            )
+
         self.snapshot()
-        self.Mocker = Mocker.registry.get(self.using or "")
         if self.Mocker:
             self.Mocker.register(self)
-            self.Mocker.start()
+            try:
+                self.Mocker.start()
+            except BaseException:
+                self.Mocker.unregister(self)
+                self.rollback()
+                raise
 
     def stop(self, clear: bool = True, reset: bool = True, quiet: bool = False) -> None:
         """
