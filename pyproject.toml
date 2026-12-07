@@ -116,11 +116,6 @@ select = [
 ignore = [
     "B024",  # abstract class without an abstract method
     "C408",  # dict() call
-    # PEP 585 and 604 annotations
-    "UP006",
-    "UP007",
-    "UP035",
-    "UP045",
 ]
 
 [tool.ruff.lint.isort]

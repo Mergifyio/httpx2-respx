@@ -1,13 +1,9 @@
+from collections.abc import Callable, Coroutine
 from types import TracebackType
 from typing import (
     TYPE_CHECKING,
     Any,
-    Callable,
-    Coroutine,
-    List,
     Optional,
-    Type,
-    Union,
     cast,
 )
 from warnings import warn
@@ -30,8 +26,8 @@ class MockTransport(httpx2.MockTransport):
     def __init__(
         self,
         *,
-        handler: Optional[RequestHandler] = None,
-        async_handler: Optional[AsyncRequestHandler] = None,
+        handler: RequestHandler | None = None,
+        async_handler: AsyncRequestHandler | None = None,
         router: Optional["Router"] = None,
     ):
         if router:
@@ -56,9 +52,9 @@ class MockTransport(httpx2.MockTransport):
 
     def __exit__(
         self,
-        exc_type: Optional[Type[BaseException]] = None,
-        exc_value: Optional[BaseException] = None,
-        traceback: Optional[TracebackType] = None,
+        exc_type: type[BaseException] | None = None,
+        exc_value: BaseException | None = None,
+        traceback: TracebackType | None = None,
     ) -> None:
         if not exc_type and self._router and self._router._assert_all_called:
             self._router.assert_all_called()
@@ -68,9 +64,7 @@ class MockTransport(httpx2.MockTransport):
 
 
 class TryTransport(BaseTransport, AsyncBaseTransport):
-    def __init__(
-        self, transports: List[Union[BaseTransport, AsyncBaseTransport]]
-    ) -> None:
+    def __init__(self, transports: list[BaseTransport | AsyncBaseTransport]) -> None:
         self.transports = transports
 
     def handle_request(self, request: httpx2.Request) -> httpx2.Response:
