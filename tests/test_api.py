@@ -4,8 +4,8 @@ import re
 import socket
 from unittest import mock
 
-import httpcore
-import httpx
+import httpcore2
+import httpx2
 import pytest
 
 import respx
@@ -28,42 +28,42 @@ async def test_http_methods(client):
         respx.request("GET", url, path="/baz/").respond(status_code=204)
         url += "/"
 
-        response = httpx.get(url)
+        response = httpx2.get(url)
         assert response.status_code == 404
         response = await client.get(url)
         assert response.status_code == 404
 
-        response = httpx.get(url + "baz/")
+        response = httpx2.get(url + "baz/")
         assert response.status_code == 204
         response = await client.get(url + "baz/")
         assert response.status_code == 204
 
-        response = httpx.post(url)
+        response = httpx2.post(url)
         assert response.status_code == 201
         response = await client.post(url)
         assert response.status_code == 201
 
-        response = httpx.put(url)
+        response = httpx2.put(url)
         assert response.status_code == 202
         response = await client.put(url)
         assert response.status_code == 202
 
-        response = httpx.patch(url)
+        response = httpx2.patch(url)
         assert response.status_code == 500
         response = await client.patch(url)
         assert response.status_code == 500
 
-        response = httpx.delete(url)
+        response = httpx2.delete(url)
         assert response.status_code == 204
         response = await client.delete(url)
         assert response.status_code == 204
 
-        response = httpx.head(url)
+        response = httpx2.head(url)
         assert response.status_code == 405
         response = await client.head(url)
         assert response.status_code == 405
 
-        response = httpx.options(url)
+        response = httpx2.options(url)
         assert response.status_code == 501
         response = await client.options(url)
         assert response.status_code == 501
@@ -105,8 +105,8 @@ async def test_repeated_pattern(client):
         url = "https://foo/bar/baz/"
         route = respx_mock.post(url)
         route.side_effect = [
-            httpx.Response(201),
-            httpx.Response(409),
+            httpx2.Response(201),
+            httpx2.Response(409),
         ]
 
         response1 = await client.post(url, json={})
@@ -158,7 +158,7 @@ async def test_headers(client, headers, content_type, expected):
         )
         response = await client.get(url)
         assert request.called is True
-        assert response.headers == httpx.Headers(expected)
+        assert response.headers == httpx2.Headers(expected)
 
 
 @pytest.mark.parametrize(
@@ -200,7 +200,7 @@ async def test_content_variants(client, key, value, expected_content_type):
         assert async_response.content is not None
 
         respx_mock.reset()
-        sync_response = httpx.get(url)
+        sync_response = httpx2.get(url)
         assert request.called is True
         assert sync_response.headers.get("Content-Type") == expected_content_type
         assert sync_response.content is not None
@@ -236,13 +236,13 @@ async def test_json_content(client, content, headers, expected_headers):
 
         async_response = await client.get(url)
         assert request.called is True
-        assert async_response.headers == httpx.Headers(expected_headers)
+        assert async_response.headers == httpx2.Headers(expected_headers)
         assert async_response.json() == content
 
         respx_mock.reset()
-        sync_response = httpx.get(url)
+        sync_response = httpx2.get(url)
         assert request.called is True
-        assert sync_response.headers == httpx.Headers(expected_headers)
+        assert sync_response.headers == httpx2.Headers(expected_headers)
         assert sync_response.json() == content
 
 
@@ -254,11 +254,11 @@ def test_json_post_body():
         post_route = respx.post(post_url, json={"foo": "bar"}) % 201
         get_route = respx.get(get_url) % 204
 
-        post_response = httpx.post(post_url, json={"foo": "bar"})
+        post_response = httpx2.post(post_url, json={"foo": "bar"})
         assert post_response.status_code == 201
         assert post_route.called
 
-        get_response = httpx.get(get_url)
+        get_response = httpx2.get(get_url)
         assert get_response.status_code == 204
         assert get_route.called
 
@@ -267,7 +267,7 @@ def test_data_post_body():
     with respx.mock:
         url = "https://foo.bar/"
         route = respx.post(url, data={"foo": "bar"}) % 201
-        response = httpx.post(url, data={"foo": "bar"}, files={"file": b"..."})
+        response = httpx2.post(url, data={"foo": "bar"}, files={"file": b"..."})
         assert response.status_code == 201
         assert route.called
 
@@ -278,7 +278,7 @@ def test_files_post_body():
         file = ("file", ("filename.txt", b"...", "text/plain", {"X-Foo": "bar"}))
         respx.post(url + "other", files={"file": mock.ANY})  # Non-matching ANY
         route = respx.post(url, files={"file": mock.ANY}) % 201
-        response = httpx.post(url, files=[file])
+        response = httpx2.post(url, files=[file])
         assert response.status_code == 201
         assert route.called
 
@@ -287,8 +287,8 @@ async def test_raising_content(client):
     async with MockRouter() as respx_mock:
         url = "https://foo.bar/"
         request = respx_mock.get(url)
-        request.side_effect = httpx.ConnectTimeout("X-P", request=None)
-        with pytest.raises(httpx.ConnectTimeout):
+        request.side_effect = httpx2.ConnectTimeout("X-P", request=None)
+        with pytest.raises(httpx2.ConnectTimeout):
             await client.get(url)
 
         assert request.called is True
@@ -297,8 +297,8 @@ async def test_raising_content(client):
         assert _response is None
 
         # Test httpx exception class get instantiated
-        route = respx_mock.get(url).mock(side_effect=httpx.ConnectError)
-        with pytest.raises(httpx.ConnectError):
+        route = respx_mock.get(url).mock(side_effect=httpx2.ConnectError)
+        with pytest.raises(httpx2.ConnectError):
             await client.get(url)
 
         assert route.call_count == 2
@@ -326,7 +326,7 @@ async def test_callable_content(client):
         assert request.calls[-1][0].content == b'{"x":"."}'
 
         respx_mock.reset()
-        sync_response = httpx.post("https://foo.bar/jonas/", json={"x": "!"})
+        sync_response = httpx2.post("https://foo.bar/jonas/", json={"x": "!"})
         assert request.called is True
         assert sync_response.status_code == 200
         assert sync_response.text == "hello jonas!"
@@ -342,7 +342,7 @@ async def test_request_callback(client):
                 text=f"hello {name}",
                 http_version="HTTP/2",
             )
-        return httpx.Response(404)
+        return httpx2.Response(404)
 
     async with MockRouter(assert_all_called=False) as respx_mock:
         request = respx_mock.post(host="foo.bar", path__regex=r"/(?P<name>\w+)/")
@@ -356,7 +356,7 @@ async def test_request_callback(client):
         assert not request.is_pass_through
         assert response.status_code == 202
         assert response.http_version == "HTTP/2"
-        assert response.headers == httpx.Headers(
+        assert response.headers == httpx2.Headers(
             {
                 "Content-Type": "text/plain; charset=utf-8",
                 "Content-Length": "14",
@@ -370,14 +370,14 @@ async def test_request_callback(client):
         )
 
         def _callback(request):
-            raise httpcore.NetworkError()
+            raise httpcore2.NetworkError()
 
         respx_mock.get("https://egg.plant").mock(side_effect=_callback)
 
         with pytest.raises(TypeError):
             await client.get("https://ham.spam/")
 
-        with pytest.raises(httpx.NetworkError):
+        with pytest.raises(httpx2.NetworkError):
             await client.get("https://egg.plant/")
 
 
@@ -398,7 +398,7 @@ async def test_pass_through(client, using, route, expected):
             "anyio.connect_tcp",
             side_effect=ConnectionRefusedError("test request blocked"),
         ) as open_connection:
-            with pytest.raises(httpx.NetworkError):
+            with pytest.raises(httpx2.NetworkError):
                 await client.get("https://example.org/")
 
         assert open_connection.called is True
@@ -411,8 +411,8 @@ async def test_pass_through(client, using, route, expected):
         with mock.patch(
             "socket.create_connection", side_effect=socket.error("test request blocked")
         ) as connect:
-            with pytest.raises(httpx.NetworkError):
-                httpx.get("https://example.org/")
+            with pytest.raises(httpx2.NetworkError):
+                httpx2.get("https://example.org/")
 
         assert connect.called is True
         assert request.called is True
@@ -422,7 +422,7 @@ async def test_pass_through(client, using, route, expected):
 @respx.mock
 async def test_parallel_requests(client):
     def content(request, page):
-        return httpx.Response(200, text=page)
+        return httpx2.Response(200, text=page)
 
     url_pattern = re.compile(r"https://foo/(?P<page>\w+)/$")
     respx.get(url_pattern).mock(side_effect=content)
@@ -490,9 +490,9 @@ def test_pop():
         ("https://foo?foo=bar", "baz=qux", "https://foo?foo=bar", "baz=qux"),
         ("https://foo?foo=bar", "baz=qux", "https://foo?foo=bar&baz=qux", None),
         (re.compile(r"https://foo/(\w+)/"), "foo=bar", "https://foo/bar/", "foo=bar"),
-        (httpx.URL("https://foo/"), "foo=bar", "https://foo/", "foo=bar"),
+        (httpx2.URL("https://foo/"), "foo=bar", "https://foo/", "foo=bar"),
         (
-            httpx.URL("https://foo?foo=bar"),
+            httpx2.URL("https://foo?foo=bar"),
             "baz=qux",
             "https://foo?foo=bar&baz=qux",
             None,
@@ -533,7 +533,7 @@ def test_add():
         route = Route(method="GET", url="https://foo.bar/")
         respx.add(route, name="foobar")
 
-        response = httpx.get("https://foo.bar/")
+        response = httpx2.get("https://foo.bar/")
         assert response.status_code == 200
         assert respx.routes["foobar"].called
 
@@ -557,7 +557,7 @@ def test_respond():
             content_type="text/xml",
             http_version="HTTP/2",
         )
-        response = httpx.get("https://foo.bar/")
+        response = httpx2.get("https://foo.bar/")
         assert response.status_code == 200
         assert response.headers.get("Content-Type") == "text/xml"
         assert response.http_version == "HTTP/2"
@@ -574,7 +574,7 @@ def test_can_respond_with_cookies():
         route = respx.get("https://foo.bar/").respond(
             json={}, headers={"X-Foo": "bar"}, cookies={"foo": "bar", "ham": "spam"}
         )
-        response = httpx.get("https://foo.bar/")
+        response = httpx2.get("https://foo.bar/")
         assert len(response.headers) == 5
         assert response.headers["X-Foo"] == "bar", "mocked header is missing"
         assert len(response.cookies) == 2
@@ -582,21 +582,21 @@ def test_can_respond_with_cookies():
         assert response.cookies["ham"] == "spam"
 
         route.respond(cookies=[("egg", "yolk")])
-        response = httpx.get("https://foo.bar/")
+        response = httpx2.get("https://foo.bar/")
         assert len(response.cookies) == 1
         assert response.cookies["egg"] == "yolk"
 
         route.respond(
             cookies=[respx.SetCookie("foo", "bar", path="/", same_site="Lax")]
         )
-        response = httpx.get("https://foo.bar/")
+        response = httpx2.get("https://foo.bar/")
         assert len(response.cookies) == 1
         assert response.cookies["foo"] == "bar"
 
 
 def test_can_mock_response_with_set_cookie_headers():
-    request = httpx.Request("GET", "https://example.com/")
-    response = httpx.Response(
+    request = httpx2.Request("GET", "https://example.com/")
+    response = httpx2.Response(
         200,
         headers=[
             respx.SetCookie("foo", value="bar"),
@@ -622,6 +622,6 @@ def test_can_mock_response_with_set_cookie_headers():
 async def test_async_post_content(kwargs):
     async with respx.mock:
         respx.post("https://foo.bar/", **kwargs) % 201
-        async with httpx.AsyncClient() as client:
+        async with httpx2.AsyncClient() as client:
             response = await client.post("https://foo.bar/", **kwargs)
             assert response.status_code == 201

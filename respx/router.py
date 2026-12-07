@@ -17,7 +17,7 @@ from typing import (
     overload,
 )
 
-import httpx
+import httpx2
 
 from .mocks import Mocker
 from .models import (
@@ -229,9 +229,9 @@ class Router:
 
     def record(
         self,
-        request: httpx.Request,
+        request: httpx2.Request,
         *,
-        response: Optional[httpx.Response] = None,
+        response: Optional[httpx2.Response] = None,
         route: Optional[Route] = None,
     ) -> None:
         call = self.calls.record(request, response)
@@ -239,7 +239,7 @@ class Router:
             route.calls.append(call)
 
     @contextmanager
-    def resolver(self, request: httpx.Request) -> Generator[ResolvedRoute, None, None]:
+    def resolver(self, request: httpx2.Request) -> Generator[ResolvedRoute, None, None]:
         resolved = ResolvedRoute()
 
         try:
@@ -251,7 +251,7 @@ class Router:
                     raise AllMockedAssertionError(f"RESPX: {request!r} not mocked!")
 
                 # Auto mock a successful empty response
-                resolved.response = httpx.Response(200)
+                resolved.response = httpx2.Response(200)
 
             elif resolved.response == request:
                 # Pass-through request
@@ -263,7 +263,7 @@ class Router:
 
             else:
                 # Mocked response
-                assert isinstance(resolved.response, httpx.Response)
+                assert isinstance(resolved.response, httpx2.Response)
 
         except SideEffectError as error:
             self.record(request, response=None, route=error.route)
@@ -274,7 +274,7 @@ class Router:
         else:
             self.record(request, response=resolved.response, route=resolved.route)
 
-    def resolve(self, request: httpx.Request) -> ResolvedRoute:
+    def resolve(self, request: httpx2.Request) -> ResolvedRoute:
         with self.resolver(request) as resolved:
             for route in self.routes:
                 prospect = route.match(request)
@@ -283,12 +283,14 @@ class Router:
                     resolved.response = cast(ResolvedResponseTypes, prospect)
                     break
 
-        if resolved.response and isinstance(resolved.response.stream, httpx.ByteStream):
+        if resolved.response and isinstance(
+            resolved.response.stream, httpx2.ByteStream
+        ):
             resolved.response.read()  # Pre-read stream
 
         return resolved
 
-    async def aresolve(self, request: httpx.Request) -> ResolvedRoute:
+    async def aresolve(self, request: httpx2.Request) -> ResolvedRoute:
         with self.resolver(request) as resolved:
             for route in self.routes:
                 prospect: RouteResultTypes = route.match(request)
@@ -309,19 +311,21 @@ class Router:
                     resolved.response = cast(ResolvedResponseTypes, prospect)
                     break
 
-        if resolved.response and isinstance(resolved.response.stream, httpx.ByteStream):
+        if resolved.response and isinstance(
+            resolved.response.stream, httpx2.ByteStream
+        ):
             await resolved.response.aread()  # Pre-read stream
 
         return resolved
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         resolved = self.resolve(request)
-        assert isinstance(resolved.response, httpx.Response)
+        assert isinstance(resolved.response, httpx2.Response)
         return resolved.response
 
-    async def async_handler(self, request: httpx.Request) -> httpx.Response:
+    async def async_handler(self, request: httpx2.Request) -> httpx2.Response:
         resolved = await self.aresolve(request)
-        assert isinstance(resolved.response, httpx.Response)
+        assert isinstance(resolved.response, httpx2.Response)
         return resolved.response
 
 
