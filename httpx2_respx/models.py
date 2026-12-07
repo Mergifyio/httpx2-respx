@@ -334,7 +334,10 @@ class Route:
         # Add route kwarg if the side effect wants it
         argspec = get_arg_spec(effect)
         if "route" in kwargs:
-            warn(f"Matched context contains reserved word `route`: {self.pattern!r}")
+            warn(
+                f"Matched context contains reserved word `route`: {self.pattern!r}",
+                stacklevel=1,
+            )
         if "route" in argspec.args:
             kwargs["route"] = self
 

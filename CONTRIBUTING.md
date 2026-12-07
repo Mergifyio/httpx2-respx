@@ -19,16 +19,13 @@ Options go to pytest: add `--no-cov` when running part of the suite, such as wit
 since its coverage gate expects all of it. `uv run --python 3.15 poe test` runs it on
 another version of Python.
 
-## Type Checking
-
-- `uv run poe mypy`
-
 ## Linting
 
-Any contributions should pass the linters setup in this project.
+Any contributions should pass the linters and the type checker setup in this project.
 
-- `uvx pre-commit run --all-files`
+- `uv run poe lint`
 
+`uv run ruff format .` and `uv run ruff check --fix .` fix most of what they report.
 Linters will also be run through github CI on your PR automatically.
 
 ## Documentation
