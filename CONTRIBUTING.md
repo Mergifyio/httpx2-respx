@@ -31,3 +31,14 @@ Linters will also be run through github CI on your PR automatically.
 ## Documentation
 
 - `uv run poe docs serve`
+
+## Releasing
+
+Publishing a release is final: neither the release nor PyPI takes it back.
+
+1. In a pull request, set the version in `pyproject.toml`, and rename the `Unreleased`
+   section of `CHANGELOG.md` to that version, dated.
+2. Once it is merged, run the **Draft a release** workflow from `main`. It checks the
+   version is free, builds and tests the release, and opens it as a draft.
+3. Review the draft, its notes first, and publish it: **Publish to PyPI** uploads the
+   files the draft carries.

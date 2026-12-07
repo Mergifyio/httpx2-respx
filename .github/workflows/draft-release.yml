@@ -1,0 +1,207 @@
+name: Draft a release
+
+# A release takes two steps, and the second is final: releases are immutable
+# here, so a published release keeps its files and its tag, and PyPI keeps a
+# version once uploaded.
+#
+# 1. This workflow, run from main once pyproject.toml carries the new version
+#    and CHANGELOG.md a section for it. It refuses a version a tag, a release
+#    (a draft included) or PyPI already has, builds the sdist and the wheel,
+#    tests the wheel on every Python the package supports, and opens a draft
+#    release at the commit it built, carrying both files, their SHA256SUMS and
+#    the CHANGELOG.md section as notes.
+# 2. A maintainer reviews the draft and publishes it, which runs release.yml:
+#    it uploads the draft's files to PyPI as they are, never building them
+#    again.
+#
+# A dry run, which a pull request changing this workflow also gets, does all
+# of it but open the draft.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and test the release without opening its draft"
+        type: boolean
+        default: false
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/draft-release.yml
+
+permissions: {}
+
+concurrency:
+  # Two runs at once would both find the version free.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || 'dispatch' }}
+  cancel-in-progress: false
+
+env:
+  FORCE_COLOR: 1
+  UV_LOCKED: "1"
+  DRY_RUN: ${{ github.event_name == 'pull_request' || inputs.dry_run }}
+
+jobs:
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    permissions:
+      # Only a token that can push lists the draft releases, whose versions
+      # are taken before their tags exist.
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the version is free
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          # A dry run reports a taken version and carries on.
+          refuse() {
+            if [ "$DRY_RUN" = true ]; then
+              echo "::warning::$1"
+            else
+              echo "::error::$1"
+              exit 1
+            fi
+          }
+          if [ "$DRY_RUN" != true ] && [ "$REF" != refs/heads/main ]; then
+            echo "::error::A release is drafted from main: run this workflow from main, or tick dry run"
+            exit 1
+          fi
+          read -r name version < <(python3 -c 'import tomllib; p = tomllib.load(open("pyproject.toml", "rb"))["project"]; print(p["name"], p["version"])')
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+((a|b|rc)[0-9]+)?$ ]]; then
+            echo "::error::pyproject.toml's version $version is not X.Y.Z, or X.Y.Z followed by aN, bN or rcN: set one of those"
+            exit 1
+          fi
+          taken="$( { gh api --paginate "repos/$REPO/tags?per_page=100" --jq '.[].name'; gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[].tag_name'; } | sort -u)"
+          if grep -qxF "$version" <<<"$taken"; then
+            refuse "$version is taken by a tag or a release, a draft included: raise the version in pyproject.toml, or delete the draft that holds it"
+          fi
+          status="$(curl -sS -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/$name/$version/json")"
+          case "$status" in
+            404) ;;
+            200) refuse "PyPI already has $name $version: raise the version in pyproject.toml" ;;
+            *) echo "::error::PyPI answered $status for $name $version: run this workflow again once pypi.org answers"; exit 1 ;;
+          esac
+          awk -v heading="## [$version]" '
+            index($0, "## [") == 1 { if (found) exit; found = (index($0, heading) == 1); next }
+            found
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            refuse "CHANGELOG.md has no section for $version: rename its Unreleased section to \"## [$version] - $(date -u +%F)\""
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$([[ "$version" =~ [a-z] ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: notes
+          path: notes.md
+
+  build:
+    name: Build
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      UV_PYTHON: "3.14"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: ${{ env.UV_PYTHON }}
+      - run: pip install --require-hashes -r requirements-uv.txt
+      - run: uv build
+      - name: Check the files
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          diff <(cd dist && ls) <(printf '%s\n' "httpx2_respx-$VERSION-py3-none-any.whl" "httpx2_respx-$VERSION.tar.gz")
+          # What PyPI would refuse, refused before the version is spent.
+          uv publish --dry-run --trusted-publishing never dist/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: dist
+          path: dist/
+
+  test:
+    name: Test the wheel on Python ${{ matrix.python-version }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: ${{ env.UV_PYTHON }}
+      - run: pip install --require-hashes -r requirements-uv.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          name: dist
+          path: dist/
+      - run: uv sync --no-install-project
+      - run: uv pip install dist/*.whl
+      # The tests can then import the wheel only.
+      - run: rm -r httpx2_respx
+      - run: uv run --no-sync poe test -v
+
+  draft:
+    name: Open the draft release
+    if: ${{ github.event_name == 'workflow_dispatch' && !inputs.dry_run }}
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          name: notes
+      - name: Open the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -- *) > SHA256SUMS
+          if ! gh release create "$VERSION" dist/* SHA256SUMS \
+            --repo "$REPO" \
+            --draft \
+            --target "$GITHUB_SHA" \
+            --title "$VERSION" \
+            --notes-file notes.md \
+            --prerelease="$PRERELEASE"; then
+            # A draft left without all its files is not one to publish.
+            # shellcheck disable=SC2016 # $ENV is jq's, not the shell's
+            gh api --paginate "repos/$REPO/releases?per_page=100" \
+              --jq '.[] | select(.draft and .tag_name == $ENV.VERSION) | .id' \
+              | xargs -r -I{} gh api --method DELETE "repos/$REPO/releases/{}"
+            echo "::error::GitHub refused the $VERSION draft release, deleted since: when main changed a file under .github/workflows/ during this run, run it again from main"
+            exit 1
+          fi

@@ -1,0 +1,49 @@
+name: Publish to PyPI
+
+# The second step of a release (draft-release.yml says the first): publishing
+# a draft release uploads the files it carries to PyPI, as they are. PyPI
+# trusts this workflow, by its file name and its environment, to publish
+# httpx2-respx: renaming either stops publishing.
+on:
+  release:
+    types:
+      - published
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  pypi-publish:
+    name: Upload to PyPI
+    runs-on: ubuntu-latest
+    environment:
+      name: release
+      url: https://pypi.org/project/httpx2-respx/${{ github.event.release.tag_name }}/
+    permissions:
+      contents: read
+      # PyPI's trusted publishing, which takes the place of an API token.
+      id-token: write
+    steps:
+      - name: Download the release's files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          if ! gh release download "$TAG" --repo "$REPO" --dir dist --pattern '*.whl' --pattern '*.tar.gz' --pattern SHA256SUMS; then
+            echo "::error::Release $TAG carries no files to publish: draft the next version with the Draft a release workflow, and publish that draft"
+            exit 1
+          fi
+          mv dist/SHA256SUMS .
+          # The files the draft was opened with, and only those.
+          diff <(cd dist && ls) <(awk '{ print $2 }' SHA256SUMS | sort)
+          (cd dist && sha256sum --check --strict ../SHA256SUMS)
+          diff <(cd dist && ls) <(printf '%s\n' "httpx2_respx-$TAG-py3-none-any.whl" "httpx2_respx-$TAG.tar.gz")
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+        with:
+          # A run again after a partial upload completes it.
+          skip-existing: true
