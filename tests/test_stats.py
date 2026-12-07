@@ -29,7 +29,7 @@ async def backend_test():
     assert foobar1.call_count == len(foobar1.calls)
     assert foobar1.call_count == 0
     with pytest.raises(IndexError):
-        foobar1.calls.last
+        _ = foobar1.calls.last
     assert respx.calls.call_count == len(respx.calls)
     assert respx.calls.call_count == 0
 
