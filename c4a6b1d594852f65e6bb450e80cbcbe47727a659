@@ -1,0 +1,1 @@
+Install actionlint and zizmor in the workflow rather than the package's dev group, as review asked: actionlint's Docker image and zizmor's own action, in a job of their own.
