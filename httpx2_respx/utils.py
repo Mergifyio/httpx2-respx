@@ -28,7 +28,7 @@ else:  # pragma: nocover
     _SIGNATURE_OPTIONS: dict[str, Any] = {}
 
 
-class MultiItems(defaultdict):
+class MultiItems(defaultdict[str, tuple[Any, ...]]):
     def __init__(self, values: Iterable[tuple[str, Any]] | None = None) -> None:
         super().__init__(tuple)
         if values is not None:

@@ -4,7 +4,7 @@ import operator
 import pathlib
 import re
 from abc import ABC
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from enum import Enum
 from functools import reduce
 from http.cookies import SimpleCookie
@@ -45,14 +45,14 @@ class Match:
         self.matches = matches
         self.context = context
 
-    def __bool__(self):
+    def __bool__(self) -> bool:
         return bool(self.matches)
 
-    def __invert__(self):
+    def __invert__(self) -> "Match":
         self.matches = not self.matches
         return self
 
-    def __repr__(self):  # pragma: nocover
+    def __repr__(self) -> str:  # pragma: nocover
         return f"<Match {self.matches}>"
 
 
@@ -89,10 +89,10 @@ class Pattern(ABC):
         self.base = None
         self.value = self.clean(value)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator["Pattern"]:
         yield self
 
-    def __bool__(self):
+    def __bool__(self) -> bool:
         return True
 
     def __and__(self, other: "Pattern") -> "Pattern":
@@ -109,15 +109,15 @@ class Pattern(ABC):
             return other
         return _Or((self, other))
 
-    def __invert__(self):
+    def __invert__(self) -> "Pattern":
         if not bool(self):
             return self
         return _Invert(self)
 
-    def __repr__(self):  # pragma: nocover
+    def __repr__(self) -> str:  # pragma: nocover
         return f"<{self.__class__.__name__} {self.lookup.value} {repr(self.value)}>"
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash((self.__class__, self.lookup, self.value))
 
     def __eq__(self, other: object) -> bool:
@@ -154,7 +154,7 @@ class Pattern(ABC):
         return self._match(value)
 
     def _match(self, value: Any) -> Match:
-        lookup_method = getattr(self, f"_{self.lookup.value}")
+        lookup_method: Callable[[Any], Match] = getattr(self, f"_{self.lookup.value}")
         return lookup_method(value)
 
     def _eq(self, value: Any) -> Match:
@@ -180,7 +180,7 @@ class Noop(Pattern):
     def __init__(self) -> None:
         super().__init__(None)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"<{self.__class__.__name__}>"
 
     def __bool__(self) -> bool:
@@ -205,11 +205,11 @@ class PathPattern(Pattern):
 class _And(Pattern):
     value: tuple[Pattern, Pattern]
 
-    def __repr__(self):  # pragma: nocover
+    def __repr__(self) -> str:  # pragma: nocover
         a, b = self.value
         return f"{repr(a)} AND {repr(b)}"
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator["Pattern"]:
         a, b = self.value
         yield from a
         yield from b
@@ -228,11 +228,11 @@ class _And(Pattern):
 class _Or(Pattern):
     value: tuple[Pattern, Pattern]
 
-    def __repr__(self):  # pragma: nocover
+    def __repr__(self) -> str:  # pragma: nocover
         a, b = self.value
         return f"{repr(a)} OR {repr(b)}"
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator["Pattern"]:
         a, b = self.value
         yield from a
         yield from b
@@ -248,10 +248,10 @@ class _Or(Pattern):
 class _Invert(Pattern):
     value: Pattern
 
-    def __repr__(self):  # pragma: nocover
+    def __repr__(self) -> str:  # pragma: nocover
         return f"NOT {repr(self.value)}"
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator["Pattern"]:
         yield from self.value
 
     def match(self, request: httpx2.Request) -> Match:
@@ -304,7 +304,7 @@ class MultiItemsMixin:
             else value
         )
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash(
             (
                 self.__class__,
@@ -349,7 +349,7 @@ class Cookies(Pattern):
     lookups = (Lookup.CONTAINS, Lookup.EQUAL)
     value: set[tuple[str, str]]
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash((self.__class__, self.lookup, tuple(sorted(self.value))))
 
     def clean(self, value: CookieTypes) -> set[tuple[str, str]]:
@@ -525,7 +525,7 @@ class JSON(ContentMixin, PathPattern):
     key = "json"
     value: str
 
-    def clean(self, value: str | list | dict) -> str:
+    def clean(self, value: str | list[Any] | dict[str, Any]) -> str:
         return self.hash(value)
 
     def parse(self, request: httpx2.Request) -> str:
@@ -547,7 +547,7 @@ class JSON(ContentMixin, PathPattern):
 
         return self.hash(value)
 
-    def hash(self, value: str | list | dict) -> str:
+    def hash(self, value: str | list[Any] | dict[str, Any]) -> str:
         return jsonlib.dumps(value, sort_keys=True)
 
 
@@ -671,7 +671,10 @@ def get_scheme_port(scheme: str | None) -> int | None:
     return {"http": 80, "https": 443}.get(scheme or "")
 
 
-def combine(patterns: Sequence[Pattern], op: Callable = operator.and_) -> Pattern:
+def combine(
+    patterns: Sequence[Pattern],
+    op: Callable[[Pattern, Pattern], Pattern] = operator.and_,
+) -> Pattern:
     patterns = tuple(filter(None, patterns))
     if not patterns:
         return Noop()

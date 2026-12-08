@@ -46,7 +46,7 @@ class Router:
         self.routes = RouteList()
         self.calls = CallList()
 
-        self._snapshots: list[tuple] = []
+        self._snapshots: list[tuple[RouteList, CallList]] = []
         self.snapshot()
 
     def clear(self) -> None:
@@ -107,7 +107,7 @@ class Router:
         self, name: str, default: DefaultType
     ) -> Route | DefaultType: ...  # pragma: nocover
 
-    def pop(self, name, default=...):
+    def pop(self, name: str, default: Any = ...) -> Any:
         """
         Removes a route by name and returns it.
 
@@ -354,23 +354,23 @@ class MockRouter(Router):
     @overload
     def __call__(
         self,
-        func: Callable = ...,
+        func: Callable[..., Any] = ...,
         *,
         assert_all_called: bool | None = None,
         assert_all_mocked: bool | None = None,
         base_url: str | None = None,
         using: str | Default | None = DEFAULT,
-    ) -> Callable: ...  # pragma: nocover
+    ) -> Callable[..., Any]: ...  # pragma: nocover
 
     def __call__(
         self,
-        func: Callable | None = None,
+        func: Callable[..., Any] | None = None,
         *,
         assert_all_called: bool | None = None,
         assert_all_mocked: bool | None = None,
         base_url: str | None = None,
         using: str | Default | None = DEFAULT,
-    ) -> Union["MockRouter", Callable]:
+    ) -> Union["MockRouter", Callable[..., Any]]:
         """
         Decorator or Context Manager.
 
@@ -402,13 +402,13 @@ class MockRouter(Router):
             func = partial(func, respx_mock=self)
 
         # Async Decorator
-        async def _async_decorator(*args, **kwargs):
+        async def _async_decorator(*args: Any, **kwargs: Any) -> Any:
             assert func is not None
             async with self:
                 return await func(*args, **kwargs)
 
         # Sync Decorator
-        def _sync_decorator(*args, **kwargs):
+        def _sync_decorator(*args: Any, **kwargs: Any) -> Any:
             assert func is not None
             with self:
                 return func(*args, **kwargs)
