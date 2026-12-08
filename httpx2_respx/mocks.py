@@ -22,6 +22,7 @@ __all__ = ["Mocker", "HTTPCoreMocker"]
 class Mocker(ABC):
     _patches: ClassVar[list[mock._patch]]
     name: ClassVar[str]
+    aliases: ClassVar[tuple[str, ...]] = ()
     routers: ClassVar[list["Router"]]
     targets: ClassVar[list[str]]
     target_methods: ClassVar[list[str]]
@@ -34,15 +35,19 @@ class Mocker(ABC):
         if not getattr(cls, "name", None) or ABC in cls.__bases__:
             return
 
-        if cls.name in cls.__registry:
-            raise TypeError(
-                "Subclasses of Mocker must define a unique name. "
-                f"{cls.name!r} is already defined as {cls.__registry[cls.name]!r}"
-            )
+        # A subclass is not named by its parent's aliases
+        names = (cls.name, *cls.__dict__.get("aliases", ()))
+        for name in names:
+            if name in cls.__registry:
+                raise TypeError(
+                    "Subclasses of Mocker must define a unique name. "
+                    f"{name!r} is already defined as {cls.__registry[name]!r}"
+                )
 
         cls.routers = []
         cls._patches = []
-        cls.__registry[cls.name] = cls
+        for name in names:
+            cls.__registry[name] = cls
 
     @classmethod
     def register(cls, router: "Router") -> None:
@@ -160,7 +165,8 @@ class Mocker(ABC):
 
 
 class HTTPXMocker(Mocker):
-    name = "httpx"
+    name = "httpx2"
+    aliases = ("httpx",)
     targets = [
         "httpx2._client.Client",
         "httpx2._client.AsyncClient",
@@ -280,7 +286,8 @@ class AbstractRequestMocker(Mocker):
 
 
 class HTTPCoreMocker(AbstractRequestMocker):
-    name = "httpcore"
+    name = "httpcore2"
+    aliases = ("httpcore",)
     targets = [
         "httpcore2._sync.connection.HTTPConnection",
         "httpcore2._sync.connection_pool.ConnectionPool",

@@ -1,4 +1,5 @@
 from contextlib import ExitStack as does_not_raise
+from types import MappingProxyType
 from unittest import mock
 
 import httpcore2
@@ -95,7 +96,7 @@ async def test_global_async_decorator(client):
     assert respx.calls.call_count == 0
 
 
-@pytest.mark.parametrize("using", ["httpcore", "httpx"])
+@pytest.mark.parametrize("using", ["httpcore2", "httpx2"])
 def test_local_sync_decorator(using):
     @respx.mock(using=using)
     def test(respx_mock):
@@ -115,7 +116,7 @@ def test_local_sync_decorator(using):
     assert respx.calls.call_count == 0
 
 
-@pytest.mark.parametrize("using", ["httpcore", "httpx"])
+@pytest.mark.parametrize("using", ["httpcore2", "httpx2"])
 async def test_local_async_decorator(client, using):
     @respx.mock(using=using)
     async def test(respx_mock):
@@ -371,7 +372,7 @@ def test_leakage(mocked_foo, mocked_ham):
     # NOTE: Including session fixtures, since they are pre-registered routers
     assert len(respx.routes) == 0
     assert len(respx.calls) == 0
-    assert len(Mocker.registry["httpcore"].routers) == 2
+    assert len(Mocker.registry["httpcore2"].routers) == 2
 
 
 async def test_start_stop(client):
@@ -633,7 +634,7 @@ def test_mocker_cannot_patch_a_missing_target(monkeypatch):
             "httpcore2._sync.connection.Missing",
         ],
     )
-    router = respx.MockRouter(using="httpcore")
+    router = respx.MockRouter(using="httpcore2")
 
     with pytest.raises(AttributeError, match=r"cannot patch .*\.Missing"):
         router.start()
@@ -651,7 +652,7 @@ def test_mocker_keeps_its_targets_when_an_added_one_cannot_be_patched(monkeypatc
     monkeypatch.setattr(HTTPCoreMocker, "routers", [])
     targets = list(HTTPCoreMocker.targets)
 
-    with respx.mock(using="httpcore") as respx_mock:
+    with respx.mock(using="httpcore2") as respx_mock:
         route = respx_mock.get("https://foo.bar/") % 204
         patches = len(HTTPCoreMocker._patches)
 
@@ -668,12 +669,40 @@ def test_mocker_subclass():
     with pytest.raises(TypeError, match="unique name"):
 
         class Foobar(Mocker):
-            name = "httpcore"
+            name = "httpcore2"
 
     class Hamspam(Mocker):
         pass
 
     assert not hasattr(Hamspam, "routers")
+
+
+def test_mocker_aliases(monkeypatch):
+    from httpx2_respx.mocks import HTTPCoreMocker, HTTPXMocker
+
+    # The mockers this test defines leave the global registry as it was
+    registry = dict(Mocker.registry)
+    monkeypatch.setattr(Mocker, "_Mocker__registry", registry)
+    monkeypatch.setattr(Mocker, "registry", MappingProxyType(registry))
+
+    assert respx.MockRouter().using == "httpcore2"
+    assert Mocker.registry["httpcore"] is HTTPCoreMocker
+    assert Mocker.registry["httpx"] is HTTPXMocker
+
+    with pytest.raises(TypeError, match="'httpx' is already defined"):
+
+        class Foobar(Mocker):
+            name = "foobar"
+            aliases = ("httpx",)
+
+    assert "foobar" not in Mocker.registry
+
+    class Hamspam(HTTPCoreMocker):
+        name = "hamspam"
+
+    assert [name for name, cls in Mocker.registry.items() if cls is Hamspam] == [
+        "hamspam"
+    ]
 
 
 def test_sync_httpx_mocker():
@@ -683,7 +712,7 @@ def test_sync_httpx_mocker():
 
     client = httpx2.Client(transport=TestTransport())
 
-    @respx.mock(using="httpx")
+    @respx.mock(using="httpx2")
     def test(respx_mock):
         mock_route = respx_mock.get("https://example.org/") % 204
         pass_route = respx_mock.get(host="pass-through").pass_through()
@@ -700,7 +729,7 @@ def test_sync_httpx_mocker():
             with pytest.raises(AllMockedAssertionError):
                 client.get("https://not-mocked/")
 
-    with respx.mock(using="httpx"):  # extra registered router
+    with respx.mock(using="httpx2"):  # extra registered router
         test()
 
 
@@ -712,7 +741,7 @@ async def test_async_httpx_mocker():
     client = httpx2.AsyncClient(transport=TestTransport())
 
     @respx.mock
-    @respx.mock(using="httpx")
+    @respx.mock(using="httpx2")
     async def test(respx_mock):
         respx.get(host="foo.bar")
 
@@ -740,11 +769,11 @@ async def test_async_httpx_mocker():
             with pytest.raises(AllMockedAssertionError):
                 await client.get("https://not-mocked/")
 
-    async with respx.mock(using="httpx"):  # extra registered router
+    async with respx.mock(using="httpx2"):  # extra registered router
         await test()
 
 
-@pytest.mark.parametrize("using", ["httpcore", "httpx"])
+@pytest.mark.parametrize("using", ["httpcore2", "httpx2"])
 async def test_async_side_effect(client, using):
     async def effect(request, slug):
         assert request.extensions.get("timeout", {}).get("read") == 44.0
@@ -760,7 +789,7 @@ async def test_async_side_effect(client, using):
         assert mock_route.called
 
 
-@pytest.mark.parametrize("using", ["httpcore", "httpx"])
+@pytest.mark.parametrize("using", ["httpcore2", "httpx2"])
 async def test_async_side_effect__exception(client, using):
     async def effect(request):
         raise httpx2.ConnectTimeout("X-P", request=request)
@@ -772,7 +801,7 @@ async def test_async_side_effect__exception(client, using):
         assert mock_route.called
 
 
-@pytest.mark.parametrize("using", ["httpcore", "httpx"])
+@pytest.mark.parametrize("using", ["httpcore2", "httpx2"])
 async def test_async_app_route(client, using):
     from starlette.applications import Starlette
     from starlette.responses import JSONResponse
@@ -795,7 +824,7 @@ async def test_async_app_route(client, using):
         assert response.json() == {"ham": "spam"}
 
 
-@pytest.mark.parametrize("using", ["httpcore", "httpx"])
+@pytest.mark.parametrize("using", ["httpcore2", "httpx2"])
 def test_sync_app_route(using):
     from flask import Flask
 
@@ -825,7 +854,7 @@ def test_sync_app_route(using):
     ],
 )
 async def test_httpcore_request(url, port):
-    async with MockRouter(using="httpcore") as router:
+    async with MockRouter(using="httpcore2") as router:
         router.get(url) % dict(text="foobar")
 
         request = httpcore2.Request(
