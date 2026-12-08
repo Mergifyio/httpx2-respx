@@ -46,6 +46,9 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Fix `TypeError: unsupported callable` on Python 3.14 when a decorated function or a
   side effect has a parameter annotated with a name imported only under
   `if TYPE_CHECKING:`, since annotations are evaluated lazily (PEP 649)
+- Record a request passed through by the `httpcore2` mocker once, and run its route's
+  side effect once: the connection under a pool no longer sees it again
+  (lundberg/respx#126)
 
 ## [0.23.1] - 2026-04-08
 
