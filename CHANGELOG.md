@@ -28,6 +28,9 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `MockTransport`, deprecated since 0.18.0: give a router's `handler` or
   `async_handler` to `httpx2.MockTransport`, and use `httpx2_respx.mock` to assert that
   every route was called
+- The `session_event_loop` fixture, whose `asyncio.get_event_loop_policy()` is
+  deprecated since Python 3.14 and removed in 3.16: give a session scoped async
+  fixture `pytest-asyncio`'s `loop_scope="session"` instead
 
 ### Fixed
 
