@@ -20,6 +20,10 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Mock `httpx2` instead of `httpx`: routes and side effects receive an `httpx2.Request`
   and return an `httpx2.Response`, the default `httpcore` mocker patches `httpcore2`'s
   connections and proxies, and the `httpx` mocker patches `httpx2`'s clients
+- Raise `ValueError` when a mock starts with a `using=` name, or a `DEFAULT_MOCKER`,
+  that no mocker has, instead of patching nothing and letting its requests reach the
+  network, and `AttributeError` when a mocker cannot patch one of its targets, instead
+  of skipping it
 
 ### Removed
 
