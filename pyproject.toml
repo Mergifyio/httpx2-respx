@@ -59,7 +59,6 @@ dev = [
     "trio",
 ]
 docs = [
-    "mkautodoc>=0.1.0",
     "mkdocs",
     "mkdocs-material",
 ]
@@ -93,8 +92,6 @@ args = [{ name = "command", positional = true, default = "build" }]
 executor = { type = "uv", group = "docs" }
 
 [tool.ruff]
-# RESPX's documentation, kept as upstream wrote it.
-extend-exclude = ["docs"]
 
 [tool.ruff.lint]
 # Listed in full: ruff's defaults grow between minor releases.
