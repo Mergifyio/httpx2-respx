@@ -25,6 +25,9 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Support for `httpx` and `httpcore`, and for Python 3.8 to 3.10: requires `httpx2`
   2.16.2 or later, on Python 3.11 or later
+- `MockTransport`, deprecated since 0.18.0: give a router's `handler` or
+  `async_handler` to `httpx2.MockTransport`, and use `httpx2_respx.mock` to assert that
+  every route was called
 
 ### Fixed
 
