@@ -543,7 +543,7 @@ wheels = [
 
 [[package]]
 name = "httpx2-respx"
-version = "0.23.1"
+version = "0.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx2" },

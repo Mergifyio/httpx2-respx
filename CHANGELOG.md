@@ -1,54 +1,8 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and
-this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-## [Unreleased]
-
-### Added
-
-- Support Python 3.15
-- Type the whole package, checked with `mypy --strict`: the `respx_mock` fixture, the
-  `mock` decorator, routes and patterns no longer give a strict type checker `Any`
-
-### Changed
-
-- Install as `httpx2-respx` and import as `httpx2_respx`, with its pytest plugin
-  registered as `httpx2_respx`, so that it installs next to `respx`; the `respx_mock`
-  fixture and the `respx` marker keep their names. With `respx` installed too, both
-  plugins define `respx_mock`: disable respx's with `-p no:respx`
-- Mock `httpx2` instead of `httpx`: routes and side effects receive an `httpx2.Request`
-  and return an `httpx2.Response`, the default mocker, now named `httpcore2`, patches
-  `httpcore2`'s connections and proxies, and the `httpx2` mocker patches `httpx2`'s
-  clients; `httpcore` and `httpx` still name them
-- Raise `ValueError` when a mock starts with a `using=` name, or a `DEFAULT_MOCKER`,
-  that no mocker has, instead of patching nothing and letting its requests reach the
-  network, and `AttributeError` when a mocker cannot patch one of its targets, instead
-  of skipping it
-
-### Removed
-
-- Support for `httpx` and `httpcore`, and for Python 3.8 to 3.10: requires `httpx2`
-  2.16.2 or later, on Python 3.11 or later
-- `MockTransport`, deprecated since 0.18.0: give a router's `handler` or
-  `async_handler` to `httpx2.MockTransport`, and use `httpx2_respx.mock` to assert that
-  every route was called
-- The `session_event_loop` fixture, whose `asyncio.get_event_loop_policy()` is
-  deprecated since Python 3.14 and removed in 3.16: give a session scoped async
-  fixture `pytest-asyncio`'s `loop_scope="session"` instead
-
-### Fixed
-
-- Record the call of a route whose async side effect is cancelled, as by the caller's
-  deadline, instead of leaving the route uncalled
-- Fix `TypeError: unsupported callable` on Python 3.14 when a decorated function or a
-  side effect has a parameter annotated with a name imported only under
-  `if TYPE_CHECKING:`, since annotations are evaluated lazily (PEP 649)
-- Record a request passed through by the `httpcore2` mocker once, and run its route's
-  side effect once: the connection under a pool no longer sees it again
-  (lundberg/respx#126)
+httpx2-respx's [GitHub releases](https://github.com/Mergifyio/httpx2-respx/releases) list
+what each of its releases changes. Below is RESPX's changelog, up to 0.23.1, the version
+httpx2-respx was forked from.
 
 ## [0.23.1] - 2026-04-08
 
