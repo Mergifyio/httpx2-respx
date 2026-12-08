@@ -8,11 +8,12 @@ Mock [httpx2](https://pypi.org/project/httpx2/) with request patterns and respon
 effects.
 
 httpx2-respx is a fork of [RESPX](https://github.com/lundberg/respx), by Jonas Lundberg,
-that mocks httpx2 and its transport, httpcore2, instead of HTTPX and HTTP Core. Its API
-is RESPX's, so [RESPX's documentation](https://lundberg.github.io/respx/) applies,
-reading `httpx2` for `httpx` and `httpx2_respx` for `respx`. The
+that mocks httpx2 and its transport, httpcore2, instead of HTTPX and HTTP Core. Read
+[its documentation](https://mergifyio.github.io/httpx2-respx/), and
+[Migrate from RESPX](https://mergifyio.github.io/httpx2-respx/migrate-from-respx/) for
+what changes coming from RESPX. The
 [changelog](https://github.com/Mergifyio/httpx2-respx/blob/main/CHANGELOG.md) lists what
-differs.
+each release changes.
 
 ## QuickStart
 
@@ -36,7 +37,7 @@ def test_example():
 ### pytest
 
 httpx2-respx includes a `respx_mock` _fixture_, along with an optional `respx` _marker_
-to fine-tune the mock [settings](https://lundberg.github.io/respx/api/#configuration).
+to fine-tune the mock [settings](https://mergifyio.github.io/httpx2-respx/api/#configuration).
 
 ```python
 import httpx2
