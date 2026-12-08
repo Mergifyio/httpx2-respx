@@ -38,6 +38,7 @@ dependencies = ["httpx2>=2.16.2"]
 
 [project.urls]
 Homepage = "https://github.com/Mergifyio/httpx2-respx"
+Documentation = "https://mergifyio.github.io/httpx2-respx/"
 GitHub = "https://github.com/Mergifyio/httpx2-respx"
 Changelog = "https://github.com/Mergifyio/httpx2-respx/blob/main/CHANGELOG.md"
 

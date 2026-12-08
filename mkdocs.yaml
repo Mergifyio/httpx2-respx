@@ -1,5 +1,6 @@
 site_name: httpx2-respx
 site_description: A fork of RESPX that mocks the Python httpx2 library.
+site_url: https://mergifyio.github.io/httpx2-respx/
 
 theme:
   name: "material"
