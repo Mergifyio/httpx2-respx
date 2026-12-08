@@ -4,7 +4,8 @@ build-backend = "uv_build"
 
 [project]
 name = "httpx2-respx"
-version = "0.23.1"
+# 0.0.0 on main: draft-release.yml stamps the version it releases.
+version = "0.0.0"
 description = "A fork of RESPX that mocks the Python httpx2 and httpcore2 libraries."
 readme = "README.md"
 license = "BSD-3-Clause"
@@ -40,7 +41,7 @@ dependencies = ["httpx2>=2.16.2"]
 Homepage = "https://github.com/Mergifyio/httpx2-respx"
 Documentation = "https://mergifyio.github.io/httpx2-respx/"
 GitHub = "https://github.com/Mergifyio/httpx2-respx"
-Changelog = "https://github.com/Mergifyio/httpx2-respx/blob/main/CHANGELOG.md"
+Changelog = "https://github.com/Mergifyio/httpx2-respx/releases"
 
 [project.entry-points.pytest11]
 httpx2_respx = "httpx2_respx.plugin"

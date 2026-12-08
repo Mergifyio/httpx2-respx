@@ -65,4 +65,4 @@ $ pip install httpx2-respx
 ```
 
 Requires Python 3.11+ and httpx2 2.16.2+.
-See the [Changelog](https://github.com/Mergifyio/httpx2-respx/blob/main/CHANGELOG.md) for what each release changes.
+httpx2-respx's [releases](https://github.com/Mergifyio/httpx2-respx/releases) list what each one changes.
