@@ -146,18 +146,13 @@ show_missing = true
 python_version = "3.11"
 files = ["httpx2_respx", "tests"]
 pretty = true
-no_implicit_reexport = true
-no_implicit_optional = true
-strict_equality = true
-strict_optional = true
-check_untyped_defs = true
-disallow_incomplete_defs = true
-ignore_missing_imports = false
-warn_unused_configs = true
-warn_redundant_casts = true
-warn_unused_ignores = true
+strict = true
 warn_unreachable = true
-show_error_codes = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_calls = false
+disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
 module = ["pytest.*", "trio.*", "flask.*", "starlette.*"]

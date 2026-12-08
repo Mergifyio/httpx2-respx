@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from typing import cast
 
 import pytest
@@ -7,7 +8,7 @@ import httpx2_respx
 from .router import MockRouter
 
 
-def pytest_configure(config):
+def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers",
         "respx(assert_all_called=False, assert_all_mocked=False, base_url=...): "
@@ -17,7 +18,7 @@ def pytest_configure(config):
 
 
 @pytest.fixture
-def respx_mock(request):
+def respx_mock(request: pytest.FixtureRequest) -> Iterator[MockRouter]:
     respx_marker = request.node.get_closest_marker("respx")
 
     mock_router: MockRouter = (
