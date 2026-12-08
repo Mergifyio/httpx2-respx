@@ -11,9 +11,9 @@ httpx2-respx is a fork of [RESPX](https://github.com/lundberg/respx), by Jonas L
 that mocks httpx2 and its transport, httpcore2, instead of HTTPX and HTTP Core. Read
 [its documentation](https://mergifyio.github.io/httpx2-respx/), and
 [Migrate from RESPX](https://mergifyio.github.io/httpx2-respx/migrate-from-respx/) for
-what changes coming from RESPX. The
-[changelog](https://github.com/Mergifyio/httpx2-respx/blob/main/CHANGELOG.md) lists what
-each release changes.
+what changes coming from RESPX. Its
+[GitHub releases](https://github.com/Mergifyio/httpx2-respx/releases) list what each
+release changes.
 
 ## QuickStart
 

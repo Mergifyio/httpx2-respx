@@ -37,9 +37,9 @@ CI also checks the GitHub workflows with [actionlint](https://github.com/rhysd/a
 
 Publishing a release is final: neither the release nor PyPI takes it back.
 
-1. In a pull request, set the version in `pyproject.toml`, and rename the `Unreleased`
-   section of `CHANGELOG.md` to that version, dated.
-2. Once it is merged, run the **Draft a release** workflow from `main`. It checks the
-   version is free, builds and tests the release, and opens it as a draft.
-3. Review the draft, its notes first, and publish it: **Publish to PyPI** uploads the
-   files the draft carries.
+1. Run the **Draft a release** workflow from `main`, with the version to release:
+   `X.Y.Z`, or `X.Y.ZaN`, `X.Y.ZbN` or `X.Y.ZrcN` for a pre-release. It checks the
+   version is free, builds and tests the release, and opens it as a draft, whose notes
+   list the pull requests merged since the previous release.
+2. Rewrite the draft's notes for the package's users, review the draft, and publish it:
+   **Publish to PyPI** uploads the files the draft carries.

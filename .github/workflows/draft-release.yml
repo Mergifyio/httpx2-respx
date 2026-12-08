@@ -4,21 +4,27 @@ name: Draft a release
 # here, so a published release keeps its files and its tag, and PyPI keeps a
 # version once uploaded.
 #
-# 1. This workflow, run from main once pyproject.toml carries the new version
-#    and CHANGELOG.md a section for it. It refuses a version a tag, a release
-#    (a draft included) or PyPI already has, builds the sdist and the wheel,
-#    tests the wheel on every Python the package supports, and opens a draft
-#    release at the commit it built, carrying both files, their SHA256SUMS and
-#    the CHANGELOG.md section as notes.
-# 2. A maintainer reviews the draft and publishes it, which runs release.yml:
-#    it uploads the draft's files to PyPI as they are, never building them
-#    again.
+# 1. This workflow, run from main with the version to release: X.Y.Z, or a
+#    pre-release of it, X.Y.ZaN, X.Y.ZbN or X.Y.ZrcN. It refuses a version a
+#    tag, a release (a draft included) or PyPI already has, stamps it over
+#    pyproject.toml's placeholder, builds the sdist and the wheel, tests the
+#    wheel on every Python the package supports, and opens a draft release at
+#    the commit it built, carrying both files and their SHA256SUMS, with the
+#    notes GitHub generates from the pull requests merged since the previous
+#    release (.github/release.yml).
+# 2. A maintainer rewrites the draft's notes for the package's users, reviews
+#    the draft and publishes it, which runs release.yml: it uploads the
+#    draft's files to PyPI as they are, never building them again.
 #
 # A dry run, which a pull request changing this workflow also gets, does all
 # of it but open the draft.
 on:
   workflow_dispatch:
     inputs:
+      version:
+        description: "The version to release: X.Y.Z, or X.Y.ZaN, X.Y.ZbN or X.Y.ZrcN for a pre-release"
+        type: string
+        required: true
       dry_run:
         description: "Build and test the release without opening its draft"
         type: boolean
@@ -62,6 +68,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           REF: ${{ github.ref }}
+          EVENT: ${{ github.event_name }}
+          VERSION_INPUT: ${{ inputs.version }}
         run: |
           set -euo pipefail
           # A dry run reports a taken version and carries on.
@@ -77,34 +85,28 @@ jobs:
             echo "::error::A release is drafted from main: run this workflow from main, or tick dry run"
             exit 1
           fi
-          read -r name version < <(python3 -c 'import tomllib; p = tomllib.load(open("pyproject.toml", "rb"))["project"]; print(p["name"], p["version"])')
+          name="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["name"])')"
+          version="$VERSION_INPUT"
+          # A pull request's dry run has no input: it builds a version nothing publishes.
+          if [ "$EVENT" = pull_request ]; then
+            version=0.0.0
+          fi
           if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+((a|b|rc)[0-9]+)?$ ]]; then
-            echo "::error::pyproject.toml's version $version is not X.Y.Z, or X.Y.Z followed by aN, bN or rcN: set one of those"
+            echo "::error::The version \"$version\" is not X.Y.Z, or X.Y.Z followed by aN, bN or rcN: run this workflow again with one of those"
             exit 1
           fi
           taken="$( { gh api --paginate "repos/$REPO/tags?per_page=100" --jq '.[].name'; gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[].tag_name'; } | sort -u)"
           if grep -qxF "$version" <<<"$taken"; then
-            refuse "$version is taken by a tag or a release, a draft included: raise the version in pyproject.toml, or delete the draft that holds it"
+            refuse "$version is taken by a tag or a release, a draft included: run this workflow again with a higher version, or delete the draft that holds it"
           fi
           status="$(curl -sS -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/$name/$version/json")"
           case "$status" in
             404) ;;
-            200) refuse "PyPI already has $name $version: raise the version in pyproject.toml" ;;
+            200) refuse "PyPI already has $name $version: run this workflow again with a higher version" ;;
             *) echo "::error::PyPI answered $status for $name $version: run this workflow again once pypi.org answers"; exit 1 ;;
           esac
-          awk -v heading="## [$version]" '
-            index($0, "## [") == 1 { if (found) exit; found = (index($0, heading) == 1); next }
-            found
-          ' CHANGELOG.md > notes.md
-          if ! grep -q '[^[:space:]]' notes.md; then
-            refuse "CHANGELOG.md has no section for $version: rename its Unreleased section to \"## [$version] - $(date -u +%F)\""
-          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "prerelease=$([[ "$version" =~ [a-z] ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
-        with:
-          name: notes
-          path: notes.md
 
   build:
     name: Build
@@ -122,6 +124,10 @@ jobs:
         with:
           python-version: ${{ env.UV_PYTHON }}
       - run: pip install --require-hashes -r requirements-uv.txt
+      - name: Stamp the version
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: uv version "$VERSION" --frozen
       - run: uv build
       - name: Check the files
         env:
@@ -178,9 +184,6 @@ jobs:
         with:
           name: dist
           path: dist/
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
-        with:
-          name: notes
       - name: Open the draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -195,7 +198,7 @@ jobs:
             --draft \
             --target "$GITHUB_SHA" \
             --title "$VERSION" \
-            --notes-file notes.md \
+            --generate-notes \
             --prerelease="$PRERELEASE"; then
             # A draft left without all its files is not one to publish.
             # shellcheck disable=SC2016 # $ENV is jq's, not the shell's
