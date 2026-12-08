@@ -60,7 +60,13 @@ class Mocker(ABC):
         targets = tuple(filter(lambda t: t not in cls.targets, targets))
         if targets:
             cls.targets.extend(targets)
-            cls.restart()
+            try:
+                cls.restart()
+            except BaseException:
+                # Patch the targets it had again, as before the call
+                del cls.targets[-len(targets) :]
+                cls.start()
+                raise
 
     @classmethod
     def remove_targets(cls, *targets: str) -> None:
@@ -77,15 +83,26 @@ class Mocker(ABC):
             return
 
         # Start patching target transports
-        for target in cls.targets:
-            for method in cls.target_methods:
-                try:
+        try:
+            for target in cls.targets:
+                patched = False
+                for method in cls.target_methods:
                     spec = f"{target}.{method}"
                     patch = mock.patch(spec, spec=True, new_callable=cls.mock)
-                    patch.start()
+                    try:
+                        patch.start()
+                    except AttributeError:
+                        continue  # A transport has the sync method or the async one
                     cls._patches.append(patch)
-                except AttributeError:
-                    pass
+                    patched = True
+                if not patched:
+                    raise AttributeError(
+                        f"The {cls.name!r} mocker cannot patch {target}: it has none "
+                        f"of {', '.join(cls.target_methods)}, or does not exist"
+                    )
+        except BaseException:
+            cls.stop(force=True)
+            raise
 
     @classmethod
     def stop(cls, force: bool = False) -> None:
