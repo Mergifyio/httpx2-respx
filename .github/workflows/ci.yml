@@ -93,11 +93,30 @@ jobs:
       - run: uv sync
       - run: uv run poe docs
 
+  # Neither tool is a dependency of the package: each runs as its authors ship it for CI.
+  lint-workflows:
+    name: Lint the workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint
+        uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+        with:
+          args: -color
+      # The action pins the zizmor it installs, by hash: bumping the action bumps zizmor.
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1  # v0.9.2
+        if: ${{ !cancelled() }}
+        with:
+          advanced-security: false
+
   # The check Mergify's merge protections wait for (.mergify.yml).
   all-greens:
     if: ${{ !cancelled() }}
     needs:
       - lint
+      - lint-workflows
       - test
       - test-lowest-httpx2
       - check-docs
