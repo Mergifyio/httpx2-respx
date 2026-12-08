@@ -1,1 +1,6 @@
-Point the README and the documentation at the GitHub releases too, now that the pages linking CHANGELOG.md have merged.
+Revision history for #54:
+
+rev 2 (content) 2026-12-08 11:58 UTC — Point the README and the documentation at the GitHub releases too, now that the pages linking CHANGELOG.md have merged.
+rev 1 (initial) 2026-12-08 11:58 UTC
+
+<!-- mergify-revision-data: {"schema_version":1,"pull_number":54,"entries":[{"number":1,"change_type":"initial","old_sha":null,"new_sha":"928a600dc52e188b033f8444d4e3f5394c0fa6d7","timestamp_iso":"2026-12-08T11:58:39Z","reason":"","replay_sha":null,"compare_url":null},{"number":2,"change_type":"content","old_sha":"928a600dc52e188b033f8444d4e3f5394c0fa6d7","new_sha":"9b86aa113cae2c05e0397ce79da9cace4aa79c96","timestamp_iso":"2026-12-08T11:58:39Z","reason":"Point the README and the documentation at the GitHub releases too, now that the pages linking CHANGELOG.md have merged.","replay_sha":null,"compare_url":"https://github.com/Mergifyio/httpx2-respx/compare/928a600dc52e188b033f8444d4e3f5394c0fa6d7...9b86aa113cae2c05e0397ce79da9cace4aa79c96"}]} -->
