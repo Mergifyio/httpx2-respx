@@ -28,20 +28,20 @@ repo_name: Mergifyio/httpx2-respx
 repo_url: https://github.com/Mergifyio/httpx2-respx
 edit_uri: ""
 
+# A link to a page or an anchor that does not exist fails the build.
+strict: true
+validation:
+  anchors: warn
+
 nav:
   - Introduction: "index.md"
   - User Guide: "guide.md"
   - API Reference: "api.md"
   - Test Case Examples: "examples.md"
   - Migrate from requests: "migrate.md"
-  - Upgrading: "upgrade.md"
-  - Older Versions:
-    - 0.14.0:
-      - Mock HTTPX: "versions/0.14.0/mocking.md"
-      - Developer Interface: "versions/0.14.0/api.md"
+  - Migrate from RESPX: "migrate-from-respx.md"
 
 markdown_extensions:
   - admonition
   - codehilite:
       css_class: highlight
-  - mkautodoc
