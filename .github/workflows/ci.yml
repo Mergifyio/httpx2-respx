@@ -77,6 +77,29 @@ jobs:
       - run: uv pip install --upgrade --resolution lowest-direct -r pyproject.toml
       - run: uv run --no-sync poe test -v
 
+  # The other jobs test the source tree: this one tests what a release ships.
+  test-wheel:
+    name: Test the wheel
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.14"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: ${{ env.UV_PYTHON }}
+      - run: pip install --require-hashes -r requirements-uv.txt
+      - run: uv build
+      # What PyPI would refuse.
+      - run: uv publish --dry-run --trusted-publishing never dist/*
+      - run: uv sync --no-install-project
+      - run: uv pip install dist/*.whl
+      # The tests can then import the wheel only.
+      - run: rm -r httpx2_respx
+      - run: uv run --no-sync poe test -v
+
   check-docs:
     name: Check Docs
     runs-on: ubuntu-latest
@@ -100,6 +123,7 @@ jobs:
       - lint
       - test
       - test-lowest-httpx2
+      - test-wheel
       - check-docs
     runs-on: ubuntu-latest
     steps:
