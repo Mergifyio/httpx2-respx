@@ -1,8 +1,10 @@
 # The notes GitHub generates for a draft release (draft-release.yml): one line per
 # pull request merged since the previous release, which a maintainer rewrites
-# before publishing. Dependency updates change nothing a user installs.
+# before publishing. Dependency updates change nothing a user installs, and the
+# merge queue's pull requests repeat the ones they merge.
 changelog:
   exclude:
     authors:
       - renovate[bot]
       - dependabot[bot]
+      - mergify[bot]
