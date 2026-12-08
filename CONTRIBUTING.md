@@ -27,6 +27,7 @@ Any contributions should pass the linters and the type checker setup in this pro
 
 `uv run ruff format .` and `uv run ruff check --fix .` fix most of what they report.
 Linters will also be run through github CI on your PR automatically.
+CI also checks the GitHub workflows with [actionlint](https://github.com/rhysd/actionlint) and [zizmor](https://docs.zizmor.sh/).
 
 ## Documentation
 
