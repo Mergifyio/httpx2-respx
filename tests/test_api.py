@@ -418,6 +418,48 @@ async def test_pass_through(client, using, route, expected):
         assert request.is_pass_through is expected
 
 
+@pytest.mark.parametrize("using", ["httpcore2", "httpx2"])
+async def test_pass_through_reaches_the_server_once(client, echo_server_url, using):
+    async with MockRouter(using=using) as respx_mock:
+        route = respx_mock.post(echo_server_url, json__foo="bar").pass_through()
+        response = await client.post(echo_server_url, json={"foo": "bar"})
+
+        assert response.json() == {"foo": "bar"}
+        assert route.call_count == 1
+        assert respx_mock.calls.call_count == 1
+        assert respx_mock.calls.last.has_response is False
+
+    with MockRouter(using=using) as respx_mock:
+        route = respx_mock.post(echo_server_url, json__foo="bar").pass_through()
+        response = httpx2.post(echo_server_url, json={"foo": "bar"})
+
+        assert response.json() == {"foo": "bar"}
+        assert route.call_count == 1
+        assert respx_mock.calls.call_count == 1
+        assert respx_mock.calls.last.has_response is False
+
+
+@pytest.mark.parametrize("using", ["httpcore2", "httpx2"])
+async def test_side_effect_passing_through_runs_once(client, echo_server_url, using):
+    requests = []
+
+    def side_effect(request):
+        requests.append(request)
+        return request
+
+    async with MockRouter(using=using) as respx_mock:
+        respx_mock.post(echo_server_url).mock(side_effect=side_effect)
+        response = await client.post(echo_server_url, json={"foo": "bar"})
+        assert response.json() == {"foo": "bar"}
+
+    with MockRouter(using=using) as respx_mock:
+        respx_mock.post(echo_server_url).mock(side_effect=side_effect)
+        response = httpx2.post(echo_server_url, json={"foo": "bar"})
+        assert response.json() == {"foo": "bar"}
+
+    assert len(requests) == 2
+
+
 @respx.mock
 async def test_parallel_requests(client):
     def content(request, page):

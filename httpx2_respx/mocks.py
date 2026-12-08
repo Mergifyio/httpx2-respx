@@ -1,6 +1,8 @@
 import inspect
 from abc import ABC
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, ClassVar
 from unittest import mock
@@ -180,6 +182,15 @@ class HTTPXMocker(Mocker):
         return _transport_for_url
 
 
+# The transport requests being passed through, while their original call runs.
+# A patched transport that call reaches with one of them, the connection under a
+# pool, sends it on unresolved, so that the routers see a request once. A
+# request the call makes of its own, a proxy's CONNECT, still reaches them.
+_passing_through: ContextVar[tuple[Any, ...]] = ContextVar(
+    "httpx2_respx_passing_through", default=()
+)
+
+
 class AbstractRequestMocker(Mocker):
     @classmethod
     def mock(cls, spec: Callable[..., Any]) -> Callable[..., Any]:
@@ -191,6 +202,8 @@ class AbstractRequestMocker(Mocker):
 
         def mock(self: Any, *args: Any, **kwargs: Any) -> Any:
             kwargs = cls._merge_args_and_kwargs(argspec, args, kwargs)
+            if cls._is_passing_through(kwargs):
+                return spec(self, **kwargs)
             request = cls.to_httpx_request(**kwargs)
             request, kwargs = cls.prepare_sync_request(request, **kwargs)
             response = cls._send_sync_request(
@@ -200,6 +213,8 @@ class AbstractRequestMocker(Mocker):
 
         async def amock(self: Any, *args: Any, **kwargs: Any) -> Any:
             kwargs = cls._merge_args_and_kwargs(argspec, args, kwargs)
+            if cls._is_passing_through(kwargs):
+                return await spec(self, **kwargs)
             request = cls.to_httpx_request(**kwargs)
             request, kwargs = await cls.prepare_async_request(request, **kwargs)
             response = await cls._send_async_request(
@@ -237,7 +252,8 @@ class AbstractRequestMocker(Mocker):
         try:
             httpx_response = cls.handler(httpx_request)
         except PassThrough:
-            response = target_spec(instance, **kwargs)
+            with cls._passing(kwargs):
+                response = target_spec(instance, **kwargs)
         else:
             response = cls.from_sync_httpx_response(httpx_response, instance, **kwargs)
         return response
@@ -254,12 +270,27 @@ class AbstractRequestMocker(Mocker):
         try:
             httpx_response = await cls.async_handler(httpx_request)
         except PassThrough:
-            response = await target_spec(instance, **kwargs)
+            with cls._passing(kwargs):
+                response = await target_spec(instance, **kwargs)
         else:
             response = await cls.from_async_httpx_response(
                 httpx_response, instance, **kwargs
             )
         return response
+
+    @staticmethod
+    def _is_passing_through(kwargs: dict[str, Any]) -> bool:
+        request = kwargs["request"]
+        return any(passing is request for passing in _passing_through.get())
+
+    @staticmethod
+    @contextmanager
+    def _passing(kwargs: dict[str, Any]) -> Iterator[None]:
+        token = _passing_through.set((*_passing_through.get(), kwargs["request"]))
+        try:
+            yield
+        finally:
+            _passing_through.reset(token)
 
     @classmethod
     def prepare_sync_request(
