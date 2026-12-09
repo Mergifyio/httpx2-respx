@@ -394,6 +394,8 @@ Matches request *cookie header*, using [contains](#contains) as default lookup.
 httpx2_respx.route(cookies={"foo": "bar", "ham": "spam"})
 httpx2_respx.route(cookies=[("foo", "bar"), ("ham", "spam")])
 ```
+With [contains](#contains), the request carries every cookie the pattern names, with its
+value, and may carry others.
 
 ## Lookups
 
