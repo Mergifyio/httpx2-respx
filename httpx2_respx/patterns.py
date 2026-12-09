@@ -1,4 +1,3 @@
-import io
 import json as jsonlib
 import operator
 import pathlib
@@ -591,9 +590,20 @@ class Files(MultiItemsMixin, Pattern):
             fileobj = value
 
         # Normalize file-like objects and strings to bytes to allow equality check
-        if isinstance(fileobj, io.BytesIO):
-            fileobj = fileobj.read()
-        elif isinstance(fileobj, str):
+        if not isinstance(fileobj, str | bytes) and hasattr(fileobj, "read"):
+            # Read from the start, as httpx2 sends it, and leave the cursor in place
+            try:
+                position: int | None = fileobj.tell()
+                fileobj.seek(0)
+            except (AttributeError, OSError):
+                position = None
+            try:
+                content = fileobj.read()
+            finally:
+                if position is not None:
+                    fileobj.seek(position)
+            fileobj = content
+        if isinstance(fileobj, str):
             fileobj = fileobj.encode()
 
         return ((filename, fileobj),)
