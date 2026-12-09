@@ -89,6 +89,58 @@ async def backend_test():
     assert route.name == foobar2.name
 
 
+@pytest.mark.parametrize(
+    "refused",
+    [
+        lambda calls: calls.call_args,
+        lambda calls: calls.call_args_list,
+        lambda calls: calls.mock_calls,
+        lambda calls: calls.method_calls,
+        lambda calls: calls.assert_called_with(),
+        lambda calls: calls.assert_called_once_with(),
+        lambda calls: calls.assert_any_call(),
+        lambda calls: calls.assert_has_calls([]),
+    ],
+)
+def test_calls_refuse_call_arguments(refused):
+    with respx.mock as respx_mock:
+        route = respx_mock.get("https://foo.bar/")
+        httpx2.get("https://foo.bar/")
+
+        route.calls.assert_called_once()
+        with pytest.raises(NotImplementedError, match=r"calls\.last\.request"):
+            refused(route.calls)
+
+
+def test_calls_reset_mock():
+    with respx.mock(assert_all_called=False) as respx_mock:
+        route = respx_mock.get("https://foo.bar/")
+        httpx2.get("https://foo.bar/")
+
+        route.calls.reset_mock()
+        route.calls.assert_not_called()
+        assert respx_mock.calls.call_count == 1
+
+
+def test_calls_count_assertions_list_the_requests():
+    with respx.mock as respx_mock:
+        route = respx_mock.get("https://foo.bar/")
+        with pytest.raises(AssertionError, match=r"0 times\.$"):
+            route.calls.assert_called_once()
+        httpx2.get("https://foo.bar/")
+        httpx2.get("https://foo.bar/?page=2")
+        requests = r"\[<Request\('GET', 'https://foo\.bar/'\)>, <Request\('GET', 'https://foo\.bar/\?page=2'\)>\]"
+        with pytest.raises(AssertionError, match=rf"2 times\.\nCalls: {requests}\.$"):
+            route.calls.assert_called_once()
+        with pytest.raises(AssertionError, match=rf"2 times\.\nCalls: {requests}\.$"):
+            route.calls.assert_not_called()
+
+
+def test_calls_refuse_unknown_attributes():
+    with pytest.raises(AttributeError, match="was_called"):
+        _ = respx.calls.was_called
+
+
 def test_asyncio():
     import asyncio
 
