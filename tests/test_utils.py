@@ -1,5 +1,5 @@
 import functools
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
@@ -7,6 +7,23 @@ from httpx2_respx.utils import SetCookie, get_arg_spec
 
 
 class TestSetCookie:
+    @pytest.mark.parametrize(
+        "expires",
+        [
+            datetime(2099, 12, 31, 19, tzinfo=timezone(timedelta(hours=-5))),
+            datetime(
+                2100, 1, 1, 5, 30, tzinfo=timezone(timedelta(hours=5, minutes=30))
+            ),
+            datetime(2100, 1, 1, tzinfo=UTC).replace(tzinfo=None),
+            "Fri, 01 Jan 2100 00:00:00 GMT",
+        ],
+    )
+    def test_expires_keeps_its_instant(self, expires: str | datetime) -> None:
+        assert SetCookie("foo", "bar", expires=expires) == (
+            "Set-Cookie",
+            "foo=bar; Expires=Fri, 01 Jan 2100 00:00:00 GMT",
+        )
+
     def test_can_render_all_attributes(self) -> None:
         expires = datetime.fromtimestamp(0, tz=UTC)
         cookie = SetCookie(
@@ -33,6 +50,26 @@ class TestSetCookie:
                 "Secure; "
                 "Partitioned"
             ),
+        )
+
+    @pytest.mark.parametrize(
+        ("expires", "expected"),
+        [
+            (
+                datetime.max.replace(tzinfo=timezone(timedelta(hours=-5))),
+                "Fri, 31 Dec 9999 23:59:59 GMT",
+            ),
+            (
+                datetime.min.replace(tzinfo=timezone(timedelta(hours=5))),
+                "Mon, 01 Jan 0001 00:00:00 GMT",
+            ),
+        ],
+    )
+    def test_expires_past_the_datetime_range(
+        self, expires: datetime, expected: str
+    ) -> None:
+        assert SetCookie("foo", "bar", expires=expires).header_value == (
+            f"foo=bar; Expires={expected}"
         )
 
 

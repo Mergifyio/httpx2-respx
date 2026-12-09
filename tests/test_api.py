@@ -1,6 +1,7 @@
 import asyncio
 import json as jsonlib
 import re
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 import httpcore2
@@ -608,6 +609,19 @@ def test_respond():
 
         with pytest.raises(TypeError, match="content can only be"):
             route.respond(content=Exception())  # type: ignore[arg-type]
+
+
+def test_cookie_jar_keeps_a_timezone_aware_expiry():
+    expires = datetime(
+        2100, 1, 1, 5, 30, tzinfo=timezone(timedelta(hours=5, minutes=30))
+    )
+    with respx.mock, httpx2.Client() as client:
+        respx.get("https://foo.bar/").respond(
+            cookies=[respx.SetCookie("foo", "bar", expires=expires)]
+        )
+        client.get("https://foo.bar/")
+        (cookie,) = client.cookies.jar
+        assert cookie.expires == int(expires.timestamp())
 
 
 def test_can_respond_with_cookies():

@@ -3,8 +3,9 @@ import inspect
 import sys
 from collections import defaultdict
 from collections.abc import Callable, Iterable
-from datetime import datetime
+from datetime import MAXYEAR, UTC, datetime
 from email.message import Message
+from email.utils import format_datetime
 from typing import (
     Any,
     Literal,
@@ -141,7 +142,17 @@ class SetCookie(
             attrs["Domain"] = domain
         if expires is not None:
             if isinstance(expires, datetime):  # pragma: no branch
-                expires = expires.strftime("%a, %d %b %Y %H:%M:%S GMT")
+                if expires.utcoffset() is None:
+                    expires = expires.replace(tzinfo=UTC)
+                try:
+                    expires = expires.astimezone(UTC)
+                except OverflowError:
+                    expires = (
+                        datetime.max.replace(tzinfo=UTC)
+                        if expires.year == MAXYEAR
+                        else datetime.min.replace(tzinfo=UTC)
+                    )
+                expires = format_datetime(expires, usegmt=True)
             attrs["Expires"] = expires
         if max_age is not None:
             attrs["Max-Age"] = str(max_age)
