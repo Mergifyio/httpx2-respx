@@ -1,0 +1,116 @@
+name: Test against httpx2 main
+
+# Runs the tests and mypy every day against httpx2's main branch, to catch a
+# change to the httpx2 and httpcore2 internals the mockers patch before a
+# release ships it. A failing run opens an issue, or comments on the one
+# already open, and the next run that passes closes it. No pull request waits
+# for this workflow (ci.yml's all-greens leaves it out): a broken httpx2 main
+# blocks none.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+  # A pull request changing this workflow runs it, without reporting.
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/test-httpx2-main.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  # Two reports at once would both find no open issue, and open one each.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || 'report' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FORCE_COLOR: 1
+  PYTHONUNBUFFERED: "1"
+  # Every uv command fails rather than update a uv.lock that pyproject.toml outgrew.
+  UV_LOCKED: "1"
+
+jobs:
+  test:
+    name: Test against httpx2 main
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.15"
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ env.UV_PYTHON }}
+      - run: pip install --require-hashes -r requirements-uv.txt
+      - run: uv sync
+      - name: Find httpx2 main's commit
+        id: commit
+        run: |
+          set -euo pipefail
+          commit="$(git ls-remote https://github.com/pydantic/httpx2 refs/heads/main | cut -f1)"
+          if [[ ! "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::github.com/pydantic/httpx2 gave no commit for its main branch"
+            exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      # Both packages live in that one repository, released together: httpx2
+      # requires the httpcore2 of its own commit.
+      - name: Install httpx2 and httpcore2 from that commit
+        id: install
+        env:
+          COMMIT: ${{ steps.commit.outputs.commit }}
+        run: |
+          set -euo pipefail
+          url="git+https://github.com/pydantic/httpx2@$COMMIT"
+          uv pip install "httpcore2 @ $url#subdirectory=src/httpcore2" "httpx2 @ $url#subdirectory=src/httpx2"
+          echo "Testing httpx2 main at https://github.com/pydantic/httpx2/commit/$COMMIT"
+          uv pip show httpx2 httpcore2
+      - run: uv run --no-sync poe test -v
+      # A typing change in httpx2 can break `mypy --strict` alone: it runs
+      # after failing tests too.
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: uv run --no-sync mypy
+
+  report:
+    name: Report to an issue
+    needs: test
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open, comment on or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.test.result }}
+          COMMIT: ${{ needs.test.outputs.commit }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: Tests fail against httpx2 main
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2016 # $ENV is jq's, not the shell's
+          issue="$(gh issue list --state open --limit 1000 --json number,title \
+            --jq '[.[] | select(.title == $ENV.TITLE)][0].number // empty')"
+          if [ -n "$COMMIT" ]; then
+            tested="httpx2 main at https://github.com/pydantic/httpx2/commit/$COMMIT"
+          else
+            tested="httpx2 main, whose commit the run could not find"
+          fi
+          if [ "$RESULT" = success ]; then
+            if [ -n "$issue" ]; then
+              gh issue close "$issue" --comment "The tests and mypy pass against $tested: $RUN_URL"
+            fi
+          elif [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "Still failing against $tested: $RUN_URL"
+          else
+            gh issue create --title "$TITLE" --body "$(printf '%s\n' \
+              "The tests or mypy fail against $tested: $RUN_URL" \
+              "" \
+              "The Test against httpx2 main workflow comments here on each run that fails, and closes this issue on the first that passes.")"
+          fi
