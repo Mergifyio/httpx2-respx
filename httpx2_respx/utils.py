@@ -66,17 +66,23 @@ def _parse_multipart_form_data(
         name = payload.get_param("name", header="Content-Disposition")
         assert isinstance(name, str)
         filename = payload.get_filename()
-        content_type = payload.get_content_type()
         value = payload.get_payload(decode=True)
         assert isinstance(value, bytes)
-        if content_type.startswith("text/") and filename is None:
-            # Text field
-            data.append(name, value.decode(payload.get_content_charset() or "utf-8"))
-        else:
-            # File field
+        # Servers read a part without a filename as a field
+        text = _decode_field(payload, value) if filename is None else None
+        if text is None:
             files.append(name, (filename, value))
+        else:
+            data.append(name, text)
 
     return data, files
+
+
+def _decode_field(payload: Message, value: bytes) -> str | None:
+    try:
+        return value.decode(payload.get_content_charset() or "utf-8")
+    except (LookupError, UnicodeError):  # an unknown charset, or bytes outside it
+        return None
 
 
 def _parse_urlencoded_data(content: bytes, *, encoding: str) -> MultiItems:
