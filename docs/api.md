@@ -343,6 +343,10 @@ Matches request *form data*, excluding files, using [eq](#eq) as default lookup.
 ``` python
 httpx2_respx.post("https://example.org/", data={"foo": "bar"})
 ```
+In a multipart body, a part without a filename is form data whatever its content type,
+decoded with its charset, so a `data=` pattern under [eq](#eq) has to name it too. One
+whose charset is unknown, or whose bytes do not decode with it, is matched by
+[files](#files) instead, with `None` as its filename.
 
 ### Files
 Matches files within request *form data*, using [contains](#contains) as default lookup.
