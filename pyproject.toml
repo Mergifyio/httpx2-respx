@@ -21,9 +21,12 @@ keywords = [
     "requests",
     "async",
     "http",
+    "pytest",
+    "testing",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
+    "Framework :: Pytest",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python",
@@ -33,6 +36,8 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
+    "Topic :: Software Development :: Testing :: Mocking",
+    "Typing :: Typed",
 ]
 requires-python = ">=3.11"
 dependencies = ["httpx2>=2.0.0"]
@@ -42,6 +47,7 @@ Homepage = "https://github.com/Mergifyio/httpx2-respx"
 Documentation = "https://mergifyio.github.io/httpx2-respx/"
 GitHub = "https://github.com/Mergifyio/httpx2-respx"
 Changelog = "https://github.com/Mergifyio/httpx2-respx/releases"
+Issues = "https://github.com/Mergifyio/httpx2-respx/issues"
 
 [project.entry-points.pytest11]
 httpx2_respx = "httpx2_respx.plugin"
