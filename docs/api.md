@@ -354,6 +354,9 @@ httpx2_respx.post("https://example.org/", files={"some_file": ANY})
 httpx2_respx.post("https://example.org/", files={"some_file": ("filename.txt", b"...")})
 httpx2_respx.post("https://example.org/", files={"some_file": ("filename.txt", ANY)})
 ```
+A file object is read from its start when the route is created, as httpx2 sends it, and
+a seekable one keeps its position. A stream that cannot seek is read from its position,
+and consumed. Text read from a text-mode file is encoded to UTF-8, as a `str` value is.
 
 ### JSON
 Matches request *json* content, using [eq](#eq) as default lookup.
