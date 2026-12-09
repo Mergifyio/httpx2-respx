@@ -73,3 +73,247 @@ transport = httpx2.MockTransport(router.handler)
 The `session_event_loop` fixture is gone: its `asyncio.get_event_loop_policy()` is
 deprecated since Python 3.14. Give a session scoped async fixture `pytest-asyncio`'s
 `loop_scope="session"` instead, as in [Custom Fixtures](examples.md#custom-fixtures).
+
+## Coming from RESPX on httpx2
+
+A project that already runs on httpx2 may have kept RESPX working with one of the setups
+below. With httpx2-respx installed, each setup comes out or changes as shown. `import respx`
+becomes `import httpx2_respx`, as in [Install and import](#install-and-import).
+
+### pytest-httpx2
+
+pytest-httpx2 bridged RESPX to httpx2 during the transition. Its `httpx2_mock` fixture
+becomes `respx_mock`, and its `httpx2` marker becomes `respx`:
+
+``` python
+# Previously
+@pytest.mark.httpx2(base_url="https://example.org")
+def test_users(httpx2_mock):
+    httpx2_mock.get("/users/").respond(json=[])
+    assert httpx2.get("https://example.org/users/").json() == []
+
+
+# Now
+@pytest.mark.respx(base_url="https://example.org")
+def test_users(respx_mock):
+    respx_mock.get("/users/").respond(json=[])
+    assert httpx2.get("https://example.org/users/").json() == []
+```
+
+Then uninstall pytest-httpx2, and remove what served it, such as `-p pytest_httpx2` in
+your pytest options or a `respx_mock` fixture that returned `httpx2_mock`. httpx2-respx's
+plugin loads on its own; when `PYTEST_DISABLE_PLUGIN_AUTOLOAD` is set, name it with
+`-p httpx2_respx`.
+
+Tests can move one module at a time: while pytest-httpx2 is installed, `httpx2_mock` and
+`respx_mock` work in the same run, given `-p no:respx` as in
+[RESPX installed by another dependency](#respx-installed-by-another-dependency).
+
+#### Routes that are never called
+
+`httpx2_mock` gives every test a new router, which fails the test when one of its routes
+was never called. `respx_mock` gives a new router, with the same check, only to a test that
+has a `respx` marker. Without a marker it hands out the global router, which skips the
+check. A test that moves from `httpx2_mock` to `respx_mock`, or loses a `respx_mock`
+fixture that returned `httpx2_mock`, then passes with a route it never calls.
+
+Turn the check back on for a module with the marker:
+
+``` python
+pytestmark = pytest.mark.respx(assert_all_called=True)
+```
+
+Or for every test, with a `respx_mock` fixture in your `conftest.py`, which replaces the
+plugin's:
+
+``` python
+# conftest.py
+import pytest
+
+import httpx2_respx
+
+
+@pytest.fixture
+def respx_mock(request):
+    marker = request.node.get_closest_marker("respx")
+    settings = {"assert_all_called": True, **(marker.kwargs if marker else {})}
+    with httpx2_respx.mock(**settings) as router:
+        yield router
+```
+
+The `respx` marker still configures it, and `@pytest.mark.respx(assert_all_called=False)`
+turns the check off for one test.
+
+To change only the imports at first, the same fixture can keep pytest-httpx2's names, and
+the rename can come later. Register the `httpx2` marker, as pytest-httpx2 did:
+
+``` python
+# conftest.py
+import pytest
+
+import httpx2_respx
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "httpx2: configure the httpx2_mock fixture")
+
+
+@pytest.fixture
+def httpx2_mock(request):
+    marker = request.node.get_closest_marker("httpx2")
+    settings = {"assert_all_called": True, **(marker.kwargs if marker else {})}
+    with httpx2_respx.mock(**settings) as router:
+        yield router
+```
+
+### DEFAULT_MOCKER set to httpcore2
+
+`httpcore2` is httpx2-respx's default mocker, so remove the line that set RESPX's
+`DEFAULT_MOCKER` to it, and any version check around it:
+
+``` python
+# Previously
+respx.mocks.DEFAULT_MOCKER = "httpcore2"
+
+
+@respx.mock
+def test_users():
+    respx.get("https://example.org/users/").respond(json=[])
+    assert httpx2.get("https://example.org/users/").json() == []
+
+
+# Now
+@httpx2_respx.mock
+def test_users():
+    httpx2_respx.get("https://example.org/users/").respond(json=[])
+    assert httpx2.get("https://example.org/users/").json() == []
+```
+
+### httpcore2 classes added to RESPX's mocker
+
+Remove a `pytest_configure` hook that adds httpcore2's classes to RESPX's `HTTPCoreMocker`,
+and any test that pins those targets: httpx2-respx's default mocker patches these classes,
+as in [Mockers](#mockers), for sync and async clients.
+
+``` python
+# Previously, in conftest.py
+from respx.mocks import HTTPCoreMocker
+
+
+def pytest_configure(config):
+    HTTPCoreMocker.add_targets(
+        "httpcore2._sync.connection_pool.ConnectionPool",
+        "httpcore2._async.connection_pool.AsyncConnectionPool",
+    )
+
+
+# Now, with no hook
+async def test_users(respx_mock):
+    respx_mock.get("https://example.org/users/").respond(json=[])
+    async with httpx2.AsyncClient() as client:
+        response = await client.get("https://example.org/users/")
+    assert response.json() == []
+```
+
+### httpx aliased to httpx2
+
+httpx2-respx imports httpx2 and httpcore2 under their own names, so it does not need
+`import httpx` to load httpx2, whether through `httpx2.alias_httpx()` or a `sys.modules`
+entry. When only RESPX needed that alias, remove it along with the early pytest plugin
+that set it, and any stub package written so type checkers accept `import httpx`. Tests
+then write `httpx2` where they wrote `httpx`:
+
+``` python
+# Previously, with httpx aliased to httpx2
+@respx.mock
+def test_users():
+    respx.get("https://example.org/users/").mock(return_value=httpx.Response(204))
+    assert httpx.get("https://example.org/users/").status_code == 204
+
+
+# Now
+@httpx2_respx.mock
+def test_users():
+    httpx2_respx.get("https://example.org/users/").mock(
+        return_value=httpx2.Response(204)
+    )
+    assert httpx2.get("https://example.org/users/").status_code == 204
+```
+
+Keep the alias when the application relies on it too, such as through a library that
+still imports `httpx`: removing it there is not safe. httpx2-respx works with the alias in
+place, and mocks that library's requests through it. Without the alias, the library loads
+httpx itself, whose requests httpx2-respx does not mock, or fails to import when httpx is
+not installed.
+
+### Responses built for RESPX's checks
+
+Routes and side effects that build an `httpx.Response`, or RESPX's `MockResponse`, to pass
+RESPX's checks now build an `httpx2.Response`, or `httpx2_respx.MockResponse`, which
+subclasses it. Side effects receive an `httpx2.Request` and the router is an
+`httpx2_respx.MockRouter`, so the `Any` annotations and `# type: ignore` comments written
+around the mismatch can go:
+
+``` python
+# Previously
+def list_users(request: Any) -> Any:
+    return httpx.Response(200, json=[])
+
+
+def test_users(httpx2_mock: Any) -> None:
+    httpx2_mock.get("https://example.org/users/").mock(side_effect=list_users)
+    httpx2_mock.get("https://example.org/teams/").mock(
+        return_value=respx.MockResponse(200, json=[]),
+    )
+    assert httpx2.get("https://example.org/users/").json() == []
+    assert httpx2.get("https://example.org/teams/").json() == []
+
+
+# Now
+def list_users(request: httpx2.Request) -> httpx2.Response:
+    return httpx2.Response(200, json=[])
+
+
+def test_users(respx_mock: httpx2_respx.MockRouter) -> None:
+    respx_mock.get("https://example.org/users/").mock(side_effect=list_users)
+    respx_mock.get("https://example.org/teams/").mock(
+        return_value=httpx2_respx.MockResponse(200, json=[]),
+    )
+    assert httpx2.get("https://example.org/users/").json() == []
+    assert httpx2.get("https://example.org/teams/").json() == []
+```
+
+An `httpx.Response` left behind raises a `TypeError` that names `httpx2.Response`.
+
+### A vendored copy of RESPX
+
+Delete the copy, and the `pytest_plugins` entry or `-p` option that loaded its plugin.
+Install httpx2-respx, whose plugin loads on its own, and import it where you imported the
+copy:
+
+``` python
+# Previously
+from tests.vendor import respx
+
+# Now
+import httpx2_respx
+```
+
+If the copy changed more than the move to httpx2 needed, check that httpx2-respx covers
+those changes before deleting it.
+
+### RESPX installed by another dependency
+
+When another dependency installs RESPX, pytest-httpx2 among them, RESPX's pytest plugin
+loads next to httpx2-respx's, and both define the `respx_mock` fixture and the `respx`
+marker. A test can then get RESPX's `respx_mock`, which does not patch httpx2, and send
+its requests to the network. Keep `-p no:respx` in your pytest options, or add it. It turns
+off RESPX's plugin only: httpx2-respx's registers as `httpx2_respx` and stays on.
+
+``` toml
+# pyproject.toml
+[tool.pytest.ini_options]
+addopts = ["-p", "no:respx"]
+```
+
+Once nothing installs RESPX, the option does nothing and can go.
