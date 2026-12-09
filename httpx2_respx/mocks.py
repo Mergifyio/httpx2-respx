@@ -159,8 +159,8 @@ class HTTPXMocker(Mocker):
     name = "httpx2"
     aliases = ("httpx",)
     targets = [
-        "httpx2._client.Client",
-        "httpx2._client.AsyncClient",
+        "httpx2.Client",
+        "httpx2.AsyncClient",
     ]
     target_methods = ["_transport_for_url"]
 
@@ -333,12 +333,12 @@ class HTTPCoreMocker(AbstractRequestMocker):
     name = "httpcore2"
     aliases = ("httpcore",)
     targets = [
-        "httpcore2._sync.connection.HTTPConnection",
-        "httpcore2._sync.connection_pool.ConnectionPool",
-        "httpcore2._sync.http_proxy.HTTPProxy",
-        "httpcore2._async.connection.AsyncHTTPConnection",
-        "httpcore2._async.connection_pool.AsyncConnectionPool",
-        "httpcore2._async.http_proxy.AsyncHTTPProxy",
+        "httpcore2.HTTPConnection",
+        "httpcore2.ConnectionPool",
+        "httpcore2.HTTPProxy",
+        "httpcore2.AsyncHTTPConnection",
+        "httpcore2.AsyncConnectionPool",
+        "httpcore2.AsyncHTTPProxy",
     ]
     target_methods = ["handle_request", "handle_async_request"]
 
