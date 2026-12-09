@@ -452,7 +452,7 @@ async def test_assert_all_mocked(client, assert_all_mocked, raises):
 def test_add_remove_targets():
     from httpx2_respx.mocks import HTTPCoreMocker
 
-    target = "httpcore2._sync.connection.HTTPConnection"
+    target = "httpcore2.HTTPConnection"
     assert HTTPCoreMocker.targets.count(target) == 1
     HTTPCoreMocker.add_targets(target)
     assert HTTPCoreMocker.targets.count(target) == 1
@@ -622,7 +622,7 @@ def test_router_using__unknown_name(monkeypatch, default):
 def test_mocker_cannot_patch_a_missing_target(monkeypatch):
     from httpx2_respx.mocks import HTTPCoreMocker
 
-    connection = httpcore2._sync.connection.HTTPConnection
+    connection = httpcore2.HTTPConnection
     handle_request = connection.handle_request
     # The session fixtures keep the mocker started: start it anew on its own.
     monkeypatch.setattr(HTTPCoreMocker, "_patches", [])
@@ -630,8 +630,8 @@ def test_mocker_cannot_patch_a_missing_target(monkeypatch):
         HTTPCoreMocker,
         "targets",
         [
-            "httpcore2._sync.connection.HTTPConnection",
-            "httpcore2._sync.connection.Missing",
+            "httpcore2.HTTPConnection",
+            "httpcore2.Missing",
         ],
     )
     router = respx.MockRouter(using="httpcore2")
@@ -657,7 +657,7 @@ def test_mocker_keeps_its_targets_when_an_added_one_cannot_be_patched(monkeypatc
         patches = len(HTTPCoreMocker._patches)
 
         with pytest.raises(AttributeError, match=r"cannot patch .*\.Missing"):
-            HTTPCoreMocker.add_targets("httpcore2._sync.connection.Missing")
+            HTTPCoreMocker.add_targets("httpcore2.Missing")
 
         assert HTTPCoreMocker.targets == targets
         assert len(HTTPCoreMocker._patches) == patches
