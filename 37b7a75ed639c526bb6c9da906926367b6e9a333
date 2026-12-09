@@ -1,0 +1,1 @@
+Drop the AsyncIO and Trio classifiers: they mark libraries built for those frameworks, and httpx2-respx only runs under them through httpx2.
