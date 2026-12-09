@@ -133,6 +133,32 @@ def test_headers_pattern_hash():
     [
         (Lookup.CONTAINS, {"foo": "bar"}, {"ham": "spam", "foo": "bar"}, True),
         (Lookup.CONTAINS, {"foo": "bar"}, {"ham": "spam"}, False),
+        (Lookup.CONTAINS, {"foo": "bar", "ham": "spam"}, {"foo": "bar"}, False),
+        (
+            Lookup.CONTAINS,
+            {"foo": "bar", "ham": "spam"},
+            {"foo": "bar", "ham": "wrong"},
+            False,
+        ),
+        (
+            Lookup.CONTAINS,
+            {"foo": "bar", "ham": "spam"},
+            {"foo": "wrong", "ham": "spam"},
+            False,
+        ),
+        (Lookup.CONTAINS, [("foo", "bar"), ("ham", "spam")], {"ham": "spam"}, False),
+        (
+            Lookup.CONTAINS,
+            {"foo": "bar", "ham": "spam"},
+            {"ham": "spam", "foo": "bar"},
+            True,
+        ),
+        (
+            Lookup.CONTAINS,
+            {"foo": "bar", "ham": "spam"},
+            {"ham": "spam", "foo": "bar", "extra": "value"},
+            True,
+        ),
         (Lookup.EQUAL, {"foo": "bar"}, {"foo": "bar"}, True),
         (Lookup.EQUAL, [("foo", "bar")], {"foo": "bar"}, True),
         (Lookup.EQUAL, {}, {}, True),
@@ -145,6 +171,31 @@ def test_cookies_pattern(lookup, cookies, request_cookies, expected):
         "GET", "http://foo.bar/", cookies=request_cookies, json={"foo": "bar"}
     )
     assert bool(Cookies(cookies, lookup=lookup).match(request)) is expected
+
+
+@pytest.mark.parametrize(
+    ("headers", "cookies"),
+    [
+        (
+            [("Cookie", 'session=token; prefs={"a": 1}; tenant=voice')],
+            {"session": "token", "tenant": "voice"},
+        ),
+        (
+            [("Cookie", "session=token; version=2")],
+            {"session": "token", "version": "2"},
+        ),
+        ([("Cookie", "session=other; session=token")], {"session": "token"}),
+        ([("Cookie", 'session="token"')], {"session": "token"}),
+        ([("Cookie", "flag; session=token;")], {"session": "token"}),
+        (
+            [("Cookie", "session=token"), ("Cookie", "tenant=voice")],
+            {"tenant": "voice"},
+        ),
+    ],
+)
+def test_cookies_pattern_reads_every_request_cookie(headers, cookies):
+    request = httpx2.Request("GET", "http://foo.bar/", headers=headers)
+    assert Cookies(cookies, lookup=Lookup.CONTAINS).match(request)
 
 
 def test_cookies_pattern__hash():
