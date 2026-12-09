@@ -99,8 +99,10 @@ class Mocker(ABC):
                     patch = mock.patch(spec, spec=True, new_callable=cls.mock)
                     try:
                         patch.start()
-                    except AttributeError:
-                        continue  # A transport has the sync method or the async one
+                    except (AttributeError, ImportError):
+                        # A transport has the sync method or the async one. Python
+                        # 3.10 reports a target that does not exist as an ImportError.
+                        continue
                     cls._patches.append(patch)
                     patched = True
                 if not patched:

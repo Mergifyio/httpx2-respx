@@ -1,5 +1,5 @@
 import functools
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 import httpx2
 import pytest
@@ -78,7 +78,7 @@ class TestSetCookie:
             datetime(
                 2100, 1, 1, 5, 30, tzinfo=timezone(timedelta(hours=5, minutes=30))
             ),
-            datetime(2100, 1, 1, tzinfo=UTC).replace(tzinfo=None),
+            datetime(2100, 1, 1, tzinfo=timezone.utc).replace(tzinfo=None),
             "Fri, 01 Jan 2100 00:00:00 GMT",
         ],
     )
@@ -89,7 +89,7 @@ class TestSetCookie:
         )
 
     def test_can_render_all_attributes(self) -> None:
-        expires = datetime.fromtimestamp(0, tz=UTC)
+        expires = datetime.fromtimestamp(0, tz=timezone.utc)
         cookie = SetCookie(
             "foo",
             value="bar",

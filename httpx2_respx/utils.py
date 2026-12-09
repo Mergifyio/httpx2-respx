@@ -3,7 +3,7 @@ import inspect
 import sys
 from collections import defaultdict
 from collections.abc import Callable, Iterable
-from datetime import MAXYEAR, UTC, datetime
+from datetime import MAXYEAR, datetime, timezone
 from email.message import Message
 from email.utils import format_datetime
 from typing import (
@@ -149,14 +149,14 @@ class SetCookie(
         if expires is not None:
             if isinstance(expires, datetime):  # pragma: no branch
                 if expires.utcoffset() is None:
-                    expires = expires.replace(tzinfo=UTC)
+                    expires = expires.replace(tzinfo=timezone.utc)
                 try:
-                    expires = expires.astimezone(UTC)
+                    expires = expires.astimezone(timezone.utc)
                 except OverflowError:
                     expires = (
-                        datetime.max.replace(tzinfo=UTC)
+                        datetime.max.replace(tzinfo=timezone.utc)
                         if expires.year == MAXYEAR
-                        else datetime.min.replace(tzinfo=UTC)
+                        else datetime.min.replace(tzinfo=timezone.utc)
                     )
                 expires = format_datetime(expires, usegmt=True)
             attrs["Expires"] = expires
