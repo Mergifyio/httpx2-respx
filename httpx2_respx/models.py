@@ -3,6 +3,7 @@ from collections.abc import Iterator, Sequence
 from typing import (
     Any,
     NamedTuple,
+    NoReturn,
     Optional,
     overload,
 )
@@ -61,7 +62,8 @@ class Call(NamedTuple):
 class CallList(list[Call], mock.NonCallableMock):
     def __init__(self, *args: Sequence[Call], name: Any = "respx") -> None:
         super().__init__(*args)
-        mock.NonCallableMock.__init__(self, name=name)
+        # An empty spec makes an unknown attribute raise, not return a truthy mock.
+        mock.NonCallableMock.__init__(self, spec=[], name=name)
 
     @property
     def called(self) -> bool:  # type: ignore[override]
@@ -79,6 +81,24 @@ class CallList(list[Call], mock.NonCallableMock):
         call = Call(request=request, optional_response=response)
         self.append(call)
         return call
+
+    def reset_mock(self, *args: Any, **kwargs: Any) -> None:
+        self.clear()
+
+    def _refuse(self, *args: Any, **kwargs: Any) -> NoReturn:
+        raise NotImplementedError(
+            f"{self._mock_name} records each call's request and response, not call"
+            " arguments: assert on calls.last.request, or calls[i].request, instead"
+        )
+
+    def _calls_repr(self, *args: Any, **kwargs: Any) -> str:
+        # The count assertions' failure messages, which read mock_calls otherwise
+        return f"\nCalls: {[call.request for call in self]!r}." if self else ""
+
+    # A call is a request and its response, not arguments to compare.
+    call_args = call_args_list = mock_calls = method_calls = property(_refuse)
+    assert_called_with = assert_called_once_with = _refuse
+    assert_any_call = assert_has_calls = _refuse
 
 
 class MockResponse(httpx2.Response):

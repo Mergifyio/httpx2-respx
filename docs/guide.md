@@ -676,7 +676,9 @@ async def test_async_client():
 
 ## Call History
 
-The `httpx2_respx` API includes a `.calls` object, containing captured (`request`, `response`) named tuples and MagicMock's *bells and whistles*, i.e. `call_count`, `assert_called` etc.
+The `httpx2_respx` API includes a `.calls` object, containing captured (`request`, `response`) named tuples, and MagicMock's call counting: `called`, `call_count`, `assert_called()`, `assert_not_called()`, `assert_called_once()` and `reset_mock()`, which clears that list alone: `httpx2_respx.reset()` clears the routes' calls too.
+
+A call is recorded as its request and response, not as call arguments, so `call_args`, `call_args_list`, `mock_calls`, `method_calls`, `assert_called_with()`, `assert_called_once_with()`, `assert_any_call()` and `assert_has_calls()` raise `NotImplementedError`: assert on the requests instead, as [Retrieving mocked calls](#retrieving-mocked-calls) shows. Any other attribute it does not have raises `AttributeError`.
 
 ### Asserting calls
 ``` python
