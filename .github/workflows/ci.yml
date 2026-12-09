@@ -59,7 +59,8 @@ jobs:
       - run: uv sync
       - run: uv run poe test -v
 
-  # The lock holds the latest httpx2: this tests the lowest the package accepts.
+  # The lock holds the latest httpx2: this runs the tests and mypy against the
+  # lowest the package accepts, whose types can break `mypy --strict` alone.
   test-lowest-httpx2:
     name: Test the lowest httpx2
     runs-on: ubuntu-latest
@@ -76,6 +77,7 @@ jobs:
       - run: uv sync
       - run: uv pip install --upgrade --resolution lowest-direct -r pyproject.toml
       - run: uv run --no-sync poe test -v
+      - run: uv run --no-sync mypy
 
   # The other jobs test the source tree: this one tests what a release ships.
   test-wheel:
