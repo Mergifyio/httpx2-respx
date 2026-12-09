@@ -1,1 +1,6 @@
-Drop the AsyncIO and Trio classifiers: they mark libraries built for those frameworks, and httpx2-respx only runs under them through httpx2.
+Revision history for #83:
+
+rev 2 (content) 2026-12-09 19:37 UTC — Drop the AsyncIO and Trio classifiers: they mark libraries built for those frameworks, and httpx2-respx only runs under them through httpx2.
+rev 1 (initial) 2026-12-09 19:37 UTC
+
+<!-- mergify-revision-data: {"schema_version":1,"pull_number":83,"entries":[{"number":1,"change_type":"initial","old_sha":null,"new_sha":"aa822628ff26f70df722f6a8bd86f75a7ac0ffee","timestamp_iso":"2026-12-09T19:37:55Z","reason":"","replay_sha":null,"compare_url":null},{"number":2,"change_type":"content","old_sha":"aa822628ff26f70df722f6a8bd86f75a7ac0ffee","new_sha":"37b7a75ed639c526bb6c9da906926367b6e9a333","timestamp_iso":"2026-12-09T19:37:55Z","reason":"Drop the AsyncIO and Trio classifiers: they mark libraries built for those frameworks, and httpx2-respx only runs under them through httpx2.","replay_sha":null,"compare_url":"https://github.com/Mergifyio/httpx2-respx/compare/aa822628ff26f70df722f6a8bd86f75a7ac0ffee...37b7a75ed639c526bb6c9da906926367b6e9a333"}]} -->
