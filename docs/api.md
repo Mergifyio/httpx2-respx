@@ -367,6 +367,12 @@ The `json` pattern also supports path traversing, *i.e.* `json__<path>=<value>`.
 httpx2_respx.post("https://example.org/", json__foobar__0__ham="spam")
 httpx2.post("https://example.org/", json={"foobar": [{"ham": "spam"}]})
 ```
+Object keys keep their exact spelling, numeric keys included: a numeric path segment is a
+key when traversing an object, and an index otherwise.
+``` python
+httpx2_respx.post("https://example.org/", json__foobar__0__01="spam")
+httpx2.post("https://example.org/", json={"foobar": [{"01": "spam"}]})
+```
 
 ### Headers
 Matches request *headers*, using [contains](#contains) as default lookup.
