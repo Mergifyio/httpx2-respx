@@ -6,7 +6,6 @@ from abc import ABC
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from enum import Enum
 from functools import reduce
-from http.cookies import SimpleCookie
 from re import Pattern as RegexPattern
 from types import MappingProxyType
 from typing import (
@@ -358,19 +357,21 @@ class Cookies(Pattern):
         return set(value)
 
     def parse(self, request: httpx2.Request) -> set[tuple[str, str]]:
-        headers = request.headers
-
-        cookie_header = headers.get("cookie")
-        if not cookie_header:
-            return set()
-
-        cookies: SimpleCookie = SimpleCookie()
-        cookies.load(rawdata=cookie_header)
-
-        return {(cookie.key, cookie.value) for cookie in cookies.values()}
+        # As servers read it: SimpleCookie parses Set-Cookie, and drops request
+        # cookies it reads as attributes or cannot read
+        cookies = set()
+        for header in request.headers.get_list("cookie"):
+            for pair in header.split(";"):
+                name, sep, value = pair.partition("=")
+                if sep:
+                    value = value.strip()
+                    if len(value) > 1 and value[0] == value[-1] == '"':
+                        value = value[1:-1]
+                    cookies.add((name.strip(), value))
+        return cookies
 
     def _contains(self, value: set[tuple[str, str]]) -> Match:
-        return Match(bool(self.value & value))
+        return Match(self.value <= value)
 
 
 class Scheme(Pattern):
