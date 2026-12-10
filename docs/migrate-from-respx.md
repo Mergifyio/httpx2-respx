@@ -10,7 +10,7 @@ had deprecated.
 $ pip install httpx2-respx
 ```
 
-httpx2-respx requires Python 3.11+ and httpx2 2.0.0+.
+httpx2-respx requires Python 3.10+ and httpx2 2.0.0+.
 
 Import `httpx2_respx` where you imported `respx`, and `httpx2` where you imported `httpx`:
 
