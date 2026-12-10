@@ -126,6 +126,10 @@ def test_something(respx_mock):
     response = httpx2.get("https://example.org/")  # Not mocked, will raise
 ```
 
+The request raises `AllMockedAssertionError`, an `Exception`. Under the `respx_mock`
+[pytest fixture](examples.md#built-in-fixture), it fails the test with `pytest.fail`
+instead, which code that catches every `Exception` of its HTTP client does not stop.
+
 If *disabled*, all non-routed requests will be auto-mocked with status code `200`.
 
 ``` python

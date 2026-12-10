@@ -27,5 +27,11 @@ def respx_mock(request: pytest.FixtureRequest) -> Iterator[MockRouter]:
         else cast(MockRouter, httpx2_respx.mock(**respx_marker.kwargs))
     )
 
-    with mock_router:
-        yield mock_router
+    # pytest.fail raises an outcome that a client's `except Exception` cannot
+    # turn into an error the test expects.
+    mock_router._fail_not_mocked = pytest.fail
+    try:
+        with mock_router:
+            yield mock_router
+    finally:
+        mock_router._fail_not_mocked = None
