@@ -6,6 +6,7 @@ from types import TracebackType
 from typing import (
     Any,
     NewType,
+    NoReturn,
     Union,
     cast,
     overload,
@@ -42,6 +43,10 @@ class Router:
         self._assert_all_called = assert_all_called
         self._assert_all_mocked = assert_all_mocked
         self._bases = parse_url_patterns(base_url, exact=False)
+        # Called with the message of a request that no router of its mocker matches,
+        # in place of raising AllMockedAssertionError, an Exception a client can
+        # catch: the respx_mock fixture sets pytest.fail.
+        self._fail_not_mocked: Callable[[str], NoReturn] | None = None
 
         self.routes = RouteList()
         self.calls = CallList()
