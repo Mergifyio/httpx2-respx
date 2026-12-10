@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, NoReturn
 from unittest import mock
 
 import httpcore2
@@ -140,7 +140,7 @@ class Mocker(ABC):
                 return router.handler(httpx_request)
             except AllMockedAssertionError as error:
                 assertion_error = error
-        raise assertion_error
+        cls._not_mocked(assertion_error)
 
     @classmethod
     async def async_handler(cls, httpx_request: httpx2.Request) -> httpx2.Response:
@@ -150,6 +150,15 @@ class Mocker(ABC):
                 return await router.async_handler(httpx_request)
             except AllMockedAssertionError as error:
                 assertion_error = error
+        cls._not_mocked(assertion_error)
+
+    @classmethod
+    def _not_mocked(cls, assertion_error: AllMockedAssertionError) -> NoReturn:
+        # After every router: one that fails a request no route matches must not
+        # stop a router registered after it from mocking that request.
+        for router in cls.routers:
+            if router._fail_not_mocked is not None:
+                router._fail_not_mocked(str(assertion_error))
         raise assertion_error
 
     @classmethod

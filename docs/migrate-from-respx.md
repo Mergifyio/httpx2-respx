@@ -36,6 +36,12 @@ both plugins define `respx_mock`: disable RESPX's to get httpx2-respx's.
 $ pytest -p no:respx
 ```
 
+A request that no route matches fails a `respx_mock` test with `pytest.fail`, where RESPX
+raised `AllMockedAssertionError`. A client that turns every `Exception` of its transport
+into an error of its own hid that one, and a test expecting the client's error passed. A
+test that expects `AllMockedAssertionError` from `respx_mock` now fails: there, use
+`httpx2_respx.mock` as a decorator or context manager, which still raises it.
+
 ## Mockers
 
 The default mocker, now named `httpcore2`, patches httpcore2's connections, connection
@@ -142,7 +148,9 @@ def respx_mock(request):
 ```
 
 The `respx` marker still configures it, and `@pytest.mark.respx(assert_all_called=False)`
-turns the check off for one test.
+turns the check off for one test. A request that no route matches raises
+`AllMockedAssertionError` there, as with `httpx2_respx.mock`, where the plugin's fixture
+fails the test.
 
 To change only the imports at first, the same fixture can keep pytest-httpx2's names, and
 the rename can come later. Register the `httpx2` marker, as pytest-httpx2 did:
