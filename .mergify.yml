@@ -25,24 +25,6 @@ queue_rules:
     queue_conditions:
       - base = main
 
-pull_request_rules:
-  - name: request review
-    conditions:
-      - -author = dependabot[bot]
-      - -author = renovate[bot]
-      - -merged
-      - -closed
-      - -draft
-      - check-success = @github-actions/all-greens
-      - "#changes-requested-reviews-by = 0"
-      - review-requested != @devs
-      - not:
-          or: *DefaultReviewCond
-    actions:
-      request_reviews:
-        teams:
-          - devs
-
 merge_protections:
   - name: 🤖 Continuous Integration
     if: []
