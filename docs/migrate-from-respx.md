@@ -308,7 +308,53 @@ import httpx2_respx
 ```
 
 If the copy changed more than the move to httpx2 needed, check that httpx2-respx covers
-those changes before deleting it.
+those changes before deleting it. A copy that renamed the `respx_mock` fixture and the
+`respx` marker to `respx2_mock` and `respx2` moves as in [respx2](#respx2).
+
+### respx2
+
+[respx2](https://github.com/ods/respx2), published on PyPI as `respx2`, is another fork of
+RESPX 0.23.1 for httpx2. It names its package, its pytest plugin, its fixture and its
+marker after `respx2`, where httpx2-respx keeps RESPX's `respx_mock` fixture and `respx`
+marker. Its names, and those of a vendored copy of RESPX renamed the same way, such as one
+under `tests/respx2`, become:
+
+| respx2 | httpx2-respx |
+| --- | --- |
+| `pip install respx2` | `pip install httpx2-respx` |
+| `import respx2`, or `from tests import respx2` | `import httpx2_respx` |
+| `respx2.models` and its other modules | The same modules of `httpx2_respx`, such as `httpx2_respx.models` |
+| The `respx2_mock` fixture | `respx_mock` |
+| The `respx2` marker | `respx` |
+| The `respx2` plugin, as in `-p respx2` | `httpx2_respx`, as in `-p httpx2_respx` |
+| `pytest_plugins = ["tests.respx2.plugin"]` | Nothing: httpx2-respx's plugin loads on its own |
+| The `httpx2` and `httpcore2` mockers | The same names |
+| `respx2.MockTransport` | `httpx2.MockTransport`, as in [MockTransport](#mocktransport) |
+| `respx2.fixtures` and its `session_event_loop` | None, as in [session_event_loop](#session_event_loop) |
+
+``` python
+# Previously
+@pytest.mark.respx2(base_url="https://example.org")
+def test_users(respx2_mock: respx2.MockRouter) -> None:
+    respx2_mock.get("/users/").respond(json=[])
+    assert httpx2.get("https://example.org/users/").json() == []
+
+
+# Now
+@pytest.mark.respx(base_url="https://example.org")
+def test_users(respx_mock: httpx2_respx.MockRouter) -> None:
+    respx_mock.get("/users/").respond(json=[])
+    assert httpx2.get("https://example.org/users/").json() == []
+```
+
+`respx_mock` hands out routers as `respx2_mock` did: the global router to a test without a
+marker, and a new router, configured by the marker, to a test with one. A request that no
+route matches fails a `respx_mock` test with `pytest.fail`, where `respx2_mock` raised
+`AllMockedAssertionError`, as in [pytest](#pytest).
+
+respx2's plugin and httpx2-respx's define fixtures and markers of different names, so
+respx2, or the copy, can stay installed while the tests move one module at a time, with no
+`-p` option. Once no test uses `respx2_mock`, uninstall respx2 or delete the copy.
 
 ### RESPX installed by another dependency
 
