@@ -10,8 +10,8 @@ description = "A fork of RESPX that mocks the Python httpx2 and httpcore2 librar
 readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE.md"]
-authors = [{ name = "Jonas Lundberg", email = "jonas@5monkeys.se" }]
-maintainers = [{ name = "Mergify" }]
+# Who publishes the package: README.md and LICENSE.md credit RESPX's author.
+authors = [{ name = "Mergify", email = "hello@mergify.com" }]
 keywords = [
     "httpx2",
     "httpcore2",
