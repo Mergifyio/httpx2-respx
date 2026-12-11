@@ -8,7 +8,8 @@ Mock [httpx2](https://pypi.org/project/httpx2/) with request patterns and respon
 effects.
 
 httpx2-respx is a fork of [RESPX](https://github.com/lundberg/respx), by Jonas Lundberg,
-that mocks httpx2 and its transport, httpcore2, instead of HTTPX and HTTP Core. Read
+that mocks httpx2 and its transport, httpcore2, instead of HTTPX and HTTP Core.
+[Mergify](https://mergify.com) maintains and publishes httpx2-respx. Read
 [its documentation](https://mergifyio.github.io/httpx2-respx/), and
 [Migrate from RESPX](https://mergifyio.github.io/httpx2-respx/migrate-from-respx/) for
 what changes coming from RESPX. Its
@@ -69,6 +70,28 @@ $ pip install httpx2-respx
 ```
 
 Requires Python 3.10+ and httpx2 2.0.0+.
+
+## Verify a release
+
+The GitHub workflows of
+[httpx2-respx's repository](https://github.com/Mergifyio/httpx2-respx) build each
+release and upload its files to PyPI through
+[trusted publishing](https://docs.pypi.org/trusted-publishers/). Two checks show that a
+file was built there.
+
+On PyPI, each file's details show its provenance: an attestation PyPI checked when the
+file was uploaded, which names its publisher, the `release.yml` workflow of
+`Mergifyio/httpx2-respx`.
+
+Each [GitHub release](https://github.com/Mergifyio/httpx2-respx/releases) is immutable
+and carries the files uploaded to PyPI. The [GitHub CLI](https://cli.github.com/) checks
+a file downloaded from PyPI against the release's attestation, and prints the commit the
+release's tag points to. For 1.2.1:
+
+```console
+$ pip download httpx2-respx==1.2.1 --no-deps
+$ gh release verify-asset 1.2.1 httpx2_respx-1.2.1-py3-none-any.whl --repo Mergifyio/httpx2-respx
+```
 
 ## License
 
