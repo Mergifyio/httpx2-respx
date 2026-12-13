@@ -129,49 +129,48 @@ Turn the check back on for a module with the marker:
 pytestmark = pytest.mark.respx(assert_all_called=True)
 ```
 
-Or for every test, with a `respx_mock` fixture in your `conftest.py`, which replaces the
-plugin's:
+Or for every test, with a hook in your `conftest.py` that gives the marker to each test
+that has none:
 
 ``` python
 # conftest.py
 import pytest
 
-import httpx2_respx
 
-
-@pytest.fixture
-def respx_mock(request):
-    marker = request.node.get_closest_marker("respx")
-    settings = {"assert_all_called": True, **(marker.kwargs if marker else {})}
-    with httpx2_respx.mock(**settings) as router:
-        yield router
+def pytest_collection_modifyitems(items):
+    for item in items:
+        if item.get_closest_marker("respx") is None:
+            item.add_marker(pytest.mark.respx(assert_all_called=True))
 ```
 
-The `respx` marker still configures it, and `@pytest.mark.respx(assert_all_called=False)`
-turns the check off for one test. A request that no route matches raises
-`AllMockedAssertionError` there, as with `httpx2_respx.mock`, where the plugin's fixture
-fails the test.
+The plugin's `respx_mock` stays in charge, so a request that no route matches still fails
+the test, even through a client that catches every exception, and
+`@pytest.mark.respx(assert_all_called=False)` turns the check off for one test.
 
-To change only the imports at first, the same fixture can keep pytest-httpx2's names, and
-the rename can come later. Register the `httpx2` marker, as pytest-httpx2 did:
+To change only the imports at first, the same hook can read pytest-httpx2's `httpx2`
+marker, and an `httpx2_mock` fixture can hand out `respx_mock`; the rename can come later.
+Register the `httpx2` marker, as pytest-httpx2 did:
 
 ``` python
 # conftest.py
 import pytest
-
-import httpx2_respx
 
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "httpx2: configure the httpx2_mock fixture")
 
 
+def pytest_collection_modifyitems(items):
+    for item in items:
+        if item.get_closest_marker("respx") is None:
+            marker = item.get_closest_marker("httpx2")
+            settings = {"assert_all_called": True, **(marker.kwargs if marker else {})}
+            item.add_marker(pytest.mark.respx(**settings))
+
+
 @pytest.fixture
-def httpx2_mock(request):
-    marker = request.node.get_closest_marker("httpx2")
-    settings = {"assert_all_called": True, **(marker.kwargs if marker else {})}
-    with httpx2_respx.mock(**settings) as router:
-        yield router
+def httpx2_mock(respx_mock):
+    return respx_mock
 ```
 
 ### DEFAULT_MOCKER set to httpcore2
