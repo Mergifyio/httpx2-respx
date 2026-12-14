@@ -39,7 +39,8 @@ Publishing a release is final: neither the release nor PyPI takes it back.
 
 1. Run the **Draft a release** workflow from `main`, with the version to release:
    `X.Y.Z`, or `X.Y.ZaN`, `X.Y.ZbN` or `X.Y.ZrcN` for a pre-release. It checks the
-   version is free, builds and tests the release, and opens it as a draft, whose notes
-   list the pull requests merged since the previous release.
+   version is free, builds and tests the release, attests that it built the release's
+   files, and opens it as a draft, whose notes list the pull requests merged since the
+   previous release.
 2. Rewrite the draft's notes for the package's users, review the draft, and publish it:
    **Publish to PyPI** uploads the files the draft carries.
