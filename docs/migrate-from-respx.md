@@ -322,13 +322,13 @@ under `tests/respx2`, become:
 | --- | --- |
 | `pip install respx2` | `pip install httpx2-respx` |
 | `import respx2`, or `from tests import respx2` | `import httpx2_respx` |
-| `respx2.models` and its other modules | The same modules of `httpx2_respx`, such as `httpx2_respx.models` |
+| `respx2.models` and its other modules, except `respx2.transports.MockTransport` and `respx2.fixtures` | The same modules of `httpx2_respx`, such as `httpx2_respx.models` |
 | The `respx2_mock` fixture | `respx_mock` |
 | The `respx2` marker | `respx` |
 | The `respx2` plugin, as in `-p respx2` | `httpx2_respx`, as in `-p httpx2_respx` |
 | `pytest_plugins = ["tests.respx2.plugin"]` | Nothing: httpx2-respx's plugin loads on its own |
 | The `httpx2` and `httpcore2` mockers | The same names |
-| `respx2.MockTransport` | `httpx2.MockTransport`, as in [MockTransport](#mocktransport) |
+| `respx2.transports.MockTransport` | `httpx2.MockTransport`, as in [MockTransport](#mocktransport) |
 | `respx2.fixtures` and its `session_event_loop` | None, as in [session_event_loop](#session_event_loop) |
 
 ``` python
