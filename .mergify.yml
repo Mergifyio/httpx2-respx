@@ -9,7 +9,7 @@ shared:
     - and:
         - -author = dependabot[bot]
         - -author = renovate[bot]
-    - files ~= ^\.github/workflows/(draft-release|release)\.yml$
+    - files ~= ^\.github/workflows/(discard-draft|draft-release|release)\.yml$
 
 queue_rules:
   - name: automated updates

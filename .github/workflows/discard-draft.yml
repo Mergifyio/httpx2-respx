@@ -1,0 +1,63 @@
+name: Discard a draft release
+
+# Gives up a release draft-release.yml drafted and nobody published: deletes
+# the draft, unless somebody already did by hand, and the tag, which only the
+# mergify-release App may delete. GitHub runs no workflow when a draft is
+# deleted, so this one is run by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version of the draft to discard"
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  # draft-release.yml's own group: a run of it tags the commit before the draft
+  # exists, and must not lose that tag.
+  group: draft-release-dispatch
+  cancel-in-progress: false
+
+jobs:
+  discard:
+    name: Delete the draft and its tag
+    runs-on: ubuntu-latest
+    # Holds the release App's key, and takes main only.
+    environment: release-tag
+    steps:
+      - name: Mint the release App's token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Delete the draft and its tag
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          # RESPX's own versions, all 0.x, have a tag and no release either.
+          if [[ ! "$VERSION" =~ ^[1-9][0-9]*\.[0-9]+\.[0-9]+((a|b|rc)[0-9]+)?$ ]]; then
+            echo "::error::\"$VERSION\" is not a version Draft a release drafts, from 1.0.0 on: run this workflow again with the draft's version"
+            exit 1
+          fi
+          # shellcheck disable=SC2016 # $ENV is jq's, not the shell's
+          releases="$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.tag_name == $ENV.VERSION) | if .draft then .id else "published" end')"
+          if grep -qx published <<<"$releases"; then
+            echo "::error::$VERSION is published, which is final"
+            exit 1
+          fi
+          # A published release can be deleted from GitHub, not from PyPI.
+          status="$(curl -sS -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/httpx2-respx/$VERSION/json")"
+          if [ "$status" != 404 ]; then
+            echo "::error::PyPI answered $status for httpx2-respx $VERSION, not 404: a version it has keeps its tag"
+            exit 1
+          fi
+          xargs -r -I{} gh api --method DELETE "repos/$REPO/releases/{}" --silent <<<"$releases"
+          gh api --method DELETE "repos/$REPO/git/refs/tags/$VERSION" --silent
+          echo "Deleted the $VERSION tag and its draft" | tee -a "$GITHUB_STEP_SUMMARY"

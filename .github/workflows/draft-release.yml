@@ -6,16 +6,19 @@ name: Draft a release
 #
 # 1. This workflow, run from main with the version to release: X.Y.Z, or a
 #    pre-release of it, X.Y.ZaN, X.Y.ZbN or X.Y.ZrcN. It refuses a version a
-#    tag, a release (a draft included) or PyPI already has, stamps it over
+#    tag (a draft's included) or PyPI already has, stamps it over
 #    pyproject.toml's placeholder, builds the sdist and the wheel, tests the
 #    wheel on every Python the package supports, attests that this workflow
-#    built both files from the commit it ran on, and opens a draft release at
-#    that commit, carrying both files and their SHA256SUMS, with the notes
-#    GitHub generates from the pull requests merged since the previous release
-#    (.github/release.yml).
+#    built both files from the commit it ran on, tags that commit and opens a
+#    draft release on the tag, carrying both files and their SHA256SUMS, with
+#    the notes GitHub generates from the pull requests merged since the
+#    previous release (.github/release.yml).
 # 2. A maintainer rewrites the draft's notes for the package's users, reviews
 #    the draft and publishes it, which runs release.yml: it uploads the
 #    draft's files to PyPI as they are, never building them again.
+#
+# Only the mergify-release App may create or delete a tag here, so a draft is
+# given up with discard-draft.yml: deleting it by hand leaves its tag.
 #
 # A dry run, which a pull request changing this workflow also gets, does all
 # of it but open the draft.
@@ -40,7 +43,8 @@ permissions: {}
 
 concurrency:
   # Two runs at once would both find the version free.
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || 'dispatch' }}
+  # discard-draft.yml shares the group of the dispatched runs.
+  group: draft-release-${{ github.event.pull_request.number || 'dispatch' }}
   cancel-in-progress: false
 
 env:
@@ -53,9 +57,7 @@ jobs:
     name: Check the version
     runs-on: ubuntu-latest
     permissions:
-      # Only a token that can push lists the draft releases, whose versions
-      # are taken before their tags exist.
-      contents: write
+      contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
@@ -96,9 +98,16 @@ jobs:
             echo "::error::The version \"$version\" is not X.Y.Z, or X.Y.Z followed by aN, bN or rcN: run this workflow again with one of those"
             exit 1
           fi
-          taken="$( { gh api --paginate "repos/$REPO/tags?per_page=100" --jq '.[].name'; gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[].tag_name'; } | sort -u)"
+          # RESPX's own versions, whose tags this repository keeps:
+          # discard-draft.yml gives none of them up. A dry run tags nothing.
+          if [ "$DRY_RUN" != true ] && [[ "$version" == 0* ]]; then
+            echo "::error::$version is below 1.0.0, httpx2-respx's first version: run this workflow again with a higher version"
+            exit 1
+          fi
+          # A draft's tag exists before the draft does.
+          taken="$(gh api --paginate "repos/$REPO/tags?per_page=100" --jq '.[].name')"
           if grep -qxF "$version" <<<"$taken"; then
-            refuse "$version is taken by a tag or a release, a draft included: run this workflow again with a higher version, or delete the draft that holds it"
+            refuse "$version is taken by the tag of a release, or of a draft: run this workflow again with a higher version, or discard the draft that holds it with the Discard a draft release workflow"
           fi
           status="$(curl -sS -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/$name/$version/json")"
           case "$status" in
@@ -178,8 +187,9 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && !inputs.dry_run }}
     needs: [version, test]
     runs-on: ubuntu-latest
+    # Holds the release App's key, and takes main only.
+    environment: release-tag
     permissions:
-      contents: write
       # The build provenance attestation, signed here rather than in the build
       # job so that the build backend never holds a token that signs as this
       # workflow.
@@ -194,27 +204,72 @@ jobs:
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
         with:
           subject-path: dist/*
+      - name: Mint the release App's token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      # Before the draft: publishing a draft that has no tag creates the tag as
+      # the person who publishes it, which the tag ruleset refuses.
+      - name: Tag the commit
+        id: tag
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2016 # $ENV is jq's, not the shell's
+          taken="$(gh api "repos/$REPO/git/matching-refs/tags/$VERSION" --jq '.[] | select(.ref == "refs/tags/" + $ENV.VERSION) | .ref')"
+          if [ -n "$taken" ]; then
+            echo "::error::$VERSION was tagged since this run checked it was free: run this workflow again with a higher version, or discard the draft that holds it with the Discard a draft release workflow"
+            exit 1
+          fi
+          # From here the tag is this run's to take back, even when GitHub
+          # creates it and its answer is lost.
+          echo "started=true" >> "$GITHUB_OUTPUT"
+          if ! gh api --method POST "repos/$REPO/git/refs" -f ref="refs/tags/$VERSION" -f sha="$GITHUB_SHA" --silent; then
+            echo "::error::GitHub refused the $VERSION tag. On \"Resource not accessible by integration\", main changed a file under .github/workflows/ during this run: run this workflow again from main, not this run"
+            exit 1
+          fi
       - name: Open the draft release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           REPO: ${{ github.repository }}
           VERSION: ${{ needs.version.outputs.version }}
           PRERELEASE: ${{ needs.version.outputs.prerelease }}
         run: |
           set -euo pipefail
           (cd dist && sha256sum -- *) > SHA256SUMS
-          if ! gh release create "$VERSION" dist/* SHA256SUMS \
+          # The notes start at the latest release: another draft's tag is no
+          # release yet.
+          latest="$(gh api "repos/$REPO/releases/latest" --jq .tag_name)"
+          gh release create "$VERSION" dist/* SHA256SUMS \
             --repo "$REPO" \
             --draft \
             --target "$GITHUB_SHA" \
             --title "$VERSION" \
             --generate-notes \
-            --prerelease="$PRERELEASE"; then
-            # A draft left without all its files is not one to publish.
-            # shellcheck disable=SC2016 # $ENV is jq's, not the shell's
-            gh api --paginate "repos/$REPO/releases?per_page=100" \
-              --jq '.[] | select(.draft and .tag_name == $ENV.VERSION) | .id' \
-              | xargs -r -I{} gh api --method DELETE "repos/$REPO/releases/{}"
-            echo "::error::GitHub refused the $VERSION draft release, deleted since: when main changed a file under .github/workflows/ during this run, run it again from main"
-            exit 1
-          fi
+            --notes-start-tag "$latest" \
+            --prerelease="$PRERELEASE"
+      # A draft left without all its files is not one to publish, and its tag
+      # would keep the version taken.
+      - name: Take back the draft and its tag
+        if: ${{ !success() && steps.tag.outputs.started == 'true' }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2016 # $ENV is jq's, not the shell's
+          gh api --paginate "repos/$REPO/releases?per_page=100" \
+            --jq '.[] | select(.draft and .tag_name == $ENV.VERSION) | .id' \
+            | xargs -r -I{} gh api --method DELETE "repos/$REPO/releases/{}" --silent
+          # shellcheck disable=SC2016 # $ENV is jq's, not the shell's
+          gh api "repos/$REPO/git/matching-refs/tags/$VERSION" \
+            --jq '.[] | select(.ref == "refs/tags/" + $ENV.VERSION) | .ref' \
+            | xargs -r -I{} gh api --method DELETE "repos/$REPO/git/{}" --silent
+          echo "::error::The $VERSION draft release did not open, and neither it nor its tag is left: run this workflow again from main"
