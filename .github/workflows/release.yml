@@ -24,6 +24,7 @@ jobs:
       url: https://pypi.org/project/httpx2-respx/${{ github.event.release.tag_name }}/
     permissions:
       contents: read
+      attestations: read
       # PyPI's trusted publishing, which takes the place of an API token.
       id-token: write
     steps:
@@ -43,6 +44,27 @@ jobs:
           diff <(cd dist && ls) <(awk '{ print $2 }' SHA256SUMS | sort)
           (cd dist && sha256sum --check --strict ../SHA256SUMS)
           diff <(cd dist && ls) <(printf '%s\n' "httpx2_respx-$TAG-py3-none-any.whl" "httpx2_respx-$TAG.tar.gz")
+          # Anyone with write access can replace a draft's files, SHA256SUMS
+          # included: only what draft-release.yml built from the tag's commit,
+          # on main, goes to PyPI. The attestation names each file too, so the
+          # same bytes under another name, or the file of a version given up on
+          # that commit, are refused.
+          for file in dist/*; do
+            NAME="${file#dist/}"
+            DIGEST="$(sha256sum "$file" | cut -d ' ' -f 1)"
+            export NAME DIGEST
+            # shellcheck disable=SC2016 # $ENV is jq's, not the shell's
+            named="$(gh attestation verify "$file" --repo "$REPO" \
+              --signer-workflow "$REPO/.github/workflows/draft-release.yml" \
+              --source-ref refs/heads/main \
+              --source-digest "$GITHUB_SHA" \
+              --format json \
+              --jq '[.[].verificationResult.statement.subject[] | select(.name == $ENV.NAME and .digest.sha256 == $ENV.DIGEST)] | length')" || named=0
+            if [ "$named" = 0 ]; then
+              echo "::error::No proof that the Draft a release workflow built $NAME for $TAG, so nothing is published: run this job again when GitHub failed to answer, else draft the next version"
+              exit 1
+            fi
+          done
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
         with:
           # A run again after a partial upload completes it.
