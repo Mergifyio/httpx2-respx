@@ -4,12 +4,12 @@ shared:
   DefaultQueueOptions: &DefaultQueueOptions
     merge_method: merge-batch
     checks_timeout: auto
-  # `approved-reviews-by = @devs`, not `#approved-reviews-by`, which counts
-  # any account with write, a bot's included.
-  DefaultReviewCond: &DefaultReviewCond
-    - approved-reviews-by = @devs
-    - author = dependabot[bot]
-    - author = renovate[bot]
+  # A bot's bump merges with no review, unless it changes one of these.
+  NeedsReviewCond: &NeedsReviewCond
+    - and:
+        - -author = dependabot[bot]
+        - -author = renovate[bot]
+    - files ~= ^\.github/workflows/(draft-release|release)\.yml$
 
 queue_rules:
   - name: automated updates
@@ -28,16 +28,14 @@ queue_rules:
 pull_request_rules:
   - name: request review
     conditions:
-      - -author = dependabot[bot]
-      - -author = renovate[bot]
+      - or: *NeedsReviewCond
       - -merged
       - -closed
       - -draft
       - check-success = @github-actions/all-greens
       - "#changes-requested-reviews-by = 0"
       - review-requested != @devs
-      - not:
-          or: *DefaultReviewCond
+      - -approved-reviews-by = @devs
     actions:
       request_reviews:
         teams:
@@ -50,9 +48,14 @@ merge_protections:
       - check-success = @github-actions/all-greens
 
   - name: 👀 Review Requirements
-    if: []
+    # In `if`, read off each pull request: a success condition reads `files`
+    # across a whole merge queue batch.
+    if:
+      - or: *NeedsReviewCond
     success_conditions:
-      - or: *DefaultReviewCond
+      # `#approved-reviews-by` would count any account with write, a bot's
+      # included.
+      - approved-reviews-by = @devs
 
 merge_protections_settings:
   reporting_method: deployments
