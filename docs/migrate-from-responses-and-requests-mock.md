@@ -1,4 +1,8 @@
-# Migrate from requests
+---
+description: "Rewrite tests that mock requests with responses or requests-mock for httpx2 and httpx2-respx: patching, mocked responses and exceptions, callbacks, call history and assertions."
+---
+
+# Migrate from responses and requests-mock
 
 ## responses
 

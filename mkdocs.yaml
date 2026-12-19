@@ -1,5 +1,5 @@
 site_name: httpx2-respx
-site_description: A fork of RESPX that mocks the Python httpx2 library.
+site_description: "httpx2-respx mocks httpx2 in pytest: its respx_mock fixture routes requests to mocked responses, and fails the test on a request no route matches. RESPX's API, for httpx2."
 site_url: https://mergifyio.github.io/httpx2-respx/
 
 theme:
@@ -36,10 +36,11 @@ validation:
 
 nav:
   - Introduction: "index.md"
+  - Choose how to mock httpx2: "choose-how-to-mock-httpx2.md"
   - User Guide: "guide.md"
   - API Reference: "api.md"
   - Test Case Examples: "examples.md"
-  - Migrate from requests: "migrate.md"
+  - Migrate from responses and requests-mock: "migrate-from-responses-and-requests-mock.md"
   - Migrate from RESPX: "migrate-from-respx.md"
 
 markdown_extensions:

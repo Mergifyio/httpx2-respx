@@ -1,3 +1,8 @@
+---
+title: "Migrate from RESPX, pytest-httpx2 or respx2"
+description: "Move tests from RESPX to httpx2-respx: imports, the respx_mock fixture, mockers and removed APIs, then what changes coming from pytest-httpx2, respx2, a vendored copy of RESPX or httpx aliased to httpx2."
+---
+
 # Migrate from RESPX
 
 httpx2-respx keeps RESPX's API: routes, patterns, side effects and the call history work
