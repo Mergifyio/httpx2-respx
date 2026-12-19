@@ -10,6 +10,7 @@ on:
       - .github/workflows/docs.yml
       - docs/**
       - mkdocs.yaml
+      - overrides/**
       - pyproject.toml
       - requirements-uv.txt
       - uv.lock

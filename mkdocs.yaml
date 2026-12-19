@@ -4,6 +4,7 @@ site_url: https://mergifyio.github.io/httpx2-respx/
 
 theme:
   name: "material"
+  custom_dir: overrides
   icon:
     logo: "material/school"
   palette:
