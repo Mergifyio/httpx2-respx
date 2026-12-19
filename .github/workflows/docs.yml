@@ -9,6 +9,7 @@ on:
     paths:
       - .github/workflows/docs.yml
       - docs/**
+      - hooks/**
       - mkdocs.yaml
       - pyproject.toml
       - requirements-uv.txt
