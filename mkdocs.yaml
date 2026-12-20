@@ -42,6 +42,9 @@ nav:
   - Migrate from requests: "migrate.md"
   - Migrate from RESPX: "migrate-from-respx.md"
 
+hooks:
+  - hooks/llms_txt.py
+
 markdown_extensions:
   - admonition
   - codehilite:
