@@ -1,3 +1,8 @@
+---
+title: "User Guide: patch httpx2, route requests and mock responses"
+description: "Mock httpx2 with httpx2-respx's decorator, context manager or pytest fixture: route requests by pattern, mock responses and side effects, and assert on the calls."
+---
+
 # User Guide
 
 httpx2-respx is a mock router, [capturing](#mock-httpx2) requests sent by `httpx2`, [mocking](#mocking-responses) their responses.
