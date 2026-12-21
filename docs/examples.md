@@ -1,3 +1,8 @@
+---
+title: "Test Case Examples for pytest and unittest"
+description: "httpx2-respx in pytest and unittest test cases: the respx_mock fixture and respx marker, custom and session scoped fixtures, setUp and tearDown, and async tests."
+---
+
 # Test Case Examples
 
 Here's some test case examples, not exactly *how-to*, but to be inspired from.

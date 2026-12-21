@@ -1,3 +1,7 @@
+---
+title: "Mock httpx2 in pytest"
+---
+
 # httpx2-respx
 
 Mock [httpx2](https://github.com/pydantic/httpx2) with awesome request patterns and response side effects.
@@ -8,6 +12,8 @@ httpx2-respx is a fork of [RESPX](https://github.com/lundberg/respx), by Jonas L
 that mocks httpx2 and its transport, httpcore2, instead of HTTPX and HTTP Core.
 [Mergify](https://mergify.com) maintains and publishes httpx2-respx.
 Coming from RESPX? [Migrate from RESPX](migrate-from-respx.md) lists what changes.
+[Choose how to mock httpx2](choose-how-to-mock-httpx2.md) compares httpx2-respx with respx2,
+pytest-httpx2, httpx2-pytest and a hand-written `httpx2.MockTransport`.
 
 
 ## QuickStart

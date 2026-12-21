@@ -1,3 +1,8 @@
+---
+title: "API Reference: router settings, routes, responses and request patterns"
+description: "httpx2-respx's API: the router's settings, routes and their .mock(), .respond() and .pass_through(), the Response and SetCookie helpers, request patterns, lookups and operators."
+---
+
 # API Reference
 
 ## Router

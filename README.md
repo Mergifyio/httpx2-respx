@@ -15,6 +15,9 @@ that mocks httpx2 and its transport, httpcore2, instead of HTTPX and HTTP Core.
 what changes coming from RESPX. Its
 [GitHub releases](https://github.com/Mergifyio/httpx2-respx/releases) list what each
 release changes.
+[Choose how to mock httpx2](https://mergifyio.github.io/httpx2-respx/choose-how-to-mock-httpx2/)
+compares httpx2-respx with respx2, pytest-httpx2, httpx2-pytest and a hand-written
+`httpx2.MockTransport`.
 
 ## QuickStart
 
