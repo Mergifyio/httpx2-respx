@@ -11,6 +11,7 @@ on:
       - docs/**
       - hooks/**
       - mkdocs.yaml
+      - overrides/**
       - pyproject.toml
       - requirements-uv.txt
       - uv.lock
