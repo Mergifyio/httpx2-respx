@@ -58,7 +58,7 @@ dev = [
     "flask",
     # mypy and ruff are pinned: a new release changes what they report, so
     # each bump comes in a pull request of its own.
-    "mypy==2.4.1",
+    "mypy==2.5.0",
     "poethepoet",
     "pytest",
     "pytest-asyncio",
