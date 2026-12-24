@@ -63,7 +63,7 @@ dev = [
     "pytest",
     "pytest-asyncio",
     "pytest-cov",
-    "ruff==0.17.7",
+    "ruff==0.17.8",
     "starlette",
     "trio",
 ]
